@@ -1341,7 +1341,7 @@ plot_empirical_moments_with_tree <- function(
 #' @param x An object of class `empirical_moment_reconstruction`.
 #' @param ... Additional arguments passed to the selected plotting function.
 #' @return Plotting metadata, invisibly.
-#' @rdname empirical_moment_reconstruction
+#' @rdname plot.empirical_moment_reconstruction
 #' @export
 plot.empirical_moment_reconstruction <- function(x, ...) {
     .validate_reconstruction_plot_data(x)

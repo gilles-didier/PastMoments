@@ -5,8 +5,7 @@
 \title{Reconstruction of Empirical Trait Moments through Phylogenetic Time}
 \description{
 \pkg{PastMoments} reconstructs conditional empirical means and variances of
-continuous traits along rooted phylogenetic trees under Brownian and stationary
-Ornstein--Uhlenbeck models.
+continuous traits along rooted phylogenetic trees under Brownian models.
 }
 \details{
 The package provides clade-specific reconstructions, analytic expectations and

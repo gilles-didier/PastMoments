@@ -1,4 +1,4 @@
-\name{reconstruct_empirical_brownian}
+\name{reconstruct_empirical_moments}
 \alias{reconstruct_empirical_mean}
 \alias{reconstruct_empirical_variance}
 \alias{reconstruct_empirical_moments}

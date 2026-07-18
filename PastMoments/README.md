@@ -1,9 +1,8 @@
 # PastMoments
 
 `PastMoments` reconstructs empirical means and variances of continuous traits
-through phylogenetic time, conditionally on observed tip values. It implements
-Brownian and stationary Ornstein--Uhlenbeck reconstructions and includes
-clade-specific graphical summaries.
+through phylogenetic time under Brownian models, conditionally on observed tip
+values. It includes clade-specific graphical summaries.
 
 ## Installation
 
@@ -44,21 +43,25 @@ print(result)
 plot(result)
 ```
 
-The corresponding OU interface is obtained by adding the suffix `_ou`, for
-example `reconstruct_empirical_moments_ou()`.
+Selected non-contemporaneous tips can be aligned before reconstruction by
+changing only their terminal branches:
+
+```r
+non_contemporaneous_tree <- ape::read.tree(
+    text = "((a:1,b:0.5):1,(c:0.25,d:1):1);"
+)
+tree <- make_tips_contemporaneous(
+    non_contemporaneous_tree,
+    c("a", "b", "c", "d")
+)
+```
 
 Variance quantiles are optional. They require `Qapprox` for
 `quantile_method = "qapprox"`, or `CompQuadForm` for the Davies and Liu methods.
 
 ## Before a CRAN submission
 
-Replace the placeholder maintainer email in `DESCRIPTION`:
-
-```text
-email = "gilles.didier@replace-me.invalid"
-```
-
-Then run:
+Run:
 
 ```r
 devtools::document()

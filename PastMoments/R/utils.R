@@ -1,4 +1,4 @@
-# Empirical moments of Brownian and OU traits conditional on tip values
+# Empirical moments of Brownian traits conditional on tip values
 # -----------------------------------------------------------------------------
 # This script reorganizes the Brownian reconstruction code around a single
 # computational engine and three public functions:
@@ -19,14 +19,8 @@
 # (time 0) is excluded from the default grid because the current edge-based
 # convention represents lineages immediately after strictly positive times.
 #
-# In the Brownian functions, the unknown root value is integrated out by
-# re-rooting at the last tip. The OU functions use the equivalent stationary
-# representation induced by a flat prior on the common level and a Gaussian
-# prior with stationary variance on the root-optimum difference. By default,
-# alpha and the diffusion variance sigma2 are estimated by profile REML.
-#
-# OU analogues are provided with the suffix _ou. No package is attached
-# globally. Qapprox or CompQuadForm is required only when
+# The unknown root value is integrated out by re-rooting at the last tip.
+# No package is attached globally. Qapprox or CompQuadForm is required only when
 # empirical-variance quantiles are requested with the corresponding method.
 
 
@@ -174,6 +168,115 @@
     }
 
     depths
+}
+
+
+#' Make selected tree tips contemporaneous
+#'
+#' Adjust the terminal branches of selected tips so that they all end at the
+#' same time, while leaving every internal and unselected branch unchanged.
+#'
+#' @param tree A rooted phylogenetic tree of class `"phylo"` with branch
+#'   lengths.
+#' @param tips Tip labels or one-based tip indices. A list is flattened before
+#'   matching, which is convenient for reusing lists of focal tips.
+#' @param target_time The common distance from the root at which the selected
+#'   tips should end. When `NULL`, the greatest current depth among the selected
+#'   tips is used, so branches are only extended.
+#' @param tol Nonnegative numerical tolerance. A target up to `tol` before a
+#'   selected tip's parent is treated as coinciding with that parent.
+#'
+#' @return The modified `"phylo"` object. Its `contemporaneous_tips` attribute
+#'   is a data frame recording each selected tip's old and new times and the
+#'   change in terminal branch length.
+#'
+#' @examples
+#' tree <- ape::read.tree(text = "((a:1,b:0.5):1,(c:1,d:0.5):1);")
+#' contemporaneous <- make_tips_contemporaneous(tree, c("b", "d"))
+#' attr(contemporaneous, "contemporaneous_tips")
+#'
+#' @export
+make_tips_contemporaneous <- function(tree, tips, target_time = NULL,
+                                      tol = 1e-10) {
+    .validate_tree(tree)
+
+    if (is.list(tips)) {
+        tips <- unlist(tips, recursive = TRUE, use.names = FALSE)
+    }
+
+    if (is.character(tips)) {
+        if (length(tips) == 0L || anyNA(tips) || any(!nzchar(tips))) {
+            stop("tips must contain at least one non-empty tip label.")
+        }
+        missing_tips <- setdiff(unique(tips), tree$tip.label)
+        if (length(missing_tips) > 0L) {
+            stop(
+                "Unknown tip labels: ",
+                paste(head(missing_tips, 10L), collapse = ", "),
+                if (length(missing_tips) > 10L) " ..." else ""
+            )
+        }
+        tip_indices <- match(unique(tips), tree$tip.label)
+    } else if (is.numeric(tips)) {
+        if (length(tips) == 0L || anyNA(tips) || any(!is.finite(tips)) ||
+            any(tips != as.integer(tips))) {
+            stop("Numeric tips must be finite integer tip indices.")
+        }
+        tip_indices <- unique(as.integer(tips))
+        if (any(tip_indices < 1L | tip_indices > length(tree$tip.label))) {
+            stop("Numeric tips must lie between 1 and the number of tips.")
+        }
+    } else {
+        stop("tips must be a character vector, an integer vector, or a list.")
+    }
+
+    tol <- as.numeric(tol)
+    if (length(tol) != 1L || !is.finite(tol) || tol < 0) {
+        stop("tol must be a finite nonnegative scalar.")
+    }
+
+    depths <- .compute_node_depths(tree)
+    old_depths <- depths[tip_indices]
+
+    if (is.null(target_time)) {
+        target_time <- max(old_depths)
+    } else {
+        target_time <- as.numeric(target_time)
+        if (length(target_time) != 1L || !is.finite(target_time) ||
+            target_time < 0) {
+            stop("target_time must be a finite nonnegative scalar.")
+        }
+    }
+
+    incoming_edges <- match(tip_indices, tree$edge[, 2])
+    if (anyNA(incoming_edges)) {
+        stop("Could not find the terminal edge of every selected tip.")
+    }
+
+    parent_depths <- depths[tree$edge[incoming_edges, 1]]
+    old_lengths <- tree$edge.length[incoming_edges]
+    new_lengths <- target_time - parent_depths
+
+    if (any(new_lengths < -tol)) {
+        offending <- tree$tip.label[tip_indices[new_lengths < -tol]]
+        stop(
+            "target_time precedes the parent node of: ",
+            paste(offending, collapse = ", ")
+        )
+    }
+
+    new_lengths[new_lengths < 0] <- 0
+    tree$edge.length[incoming_edges] <- new_lengths
+
+    attr(tree, "contemporaneous_tips") <- data.frame(
+        tip = tree$tip.label[tip_indices],
+        old_time = old_depths,
+        new_time = rep(target_time, length(tip_indices)),
+        terminal_edge_change = new_lengths - old_lengths,
+        stringsAsFactors = FALSE
+    )
+
+    tree
 }
 
 
