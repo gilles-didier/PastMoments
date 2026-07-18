@@ -2,6 +2,7 @@
 \alias{print.empirical_moment_reconstruction}
 \alias{plot.empirical_moment_reconstruction}
 \title{Methods for Empirical-Moment Reconstructions}
+\description{Print or plot an empirical-moment reconstruction object.}
 \usage{
 \method{print}{empirical_moment_reconstruction}(x, ..., n = 10L)
 

@@ -1,6 +1,7 @@
 \name{plot_empirical_moments_with_tree}
 \alias{plot_empirical_moments_with_tree}
 \title{Plot a Tree, Tip Traits, and Reconstructed Empirical Moments}
+\description{Display a phylogenetic tree, tip traits, and reconstructed empirical moments together.}
 \usage{
 plot_empirical_moments_with_tree(
   x, tree, trait, clades = NULL, colors = NULL, palette = "Dark 3",

@@ -1,6 +1,7 @@
 \name{plot_empirical_variance}
 \alias{plot_empirical_variance}
 \title{Plot the Reconstructed Empirical Variance}
+\description{Plot a reconstructed empirical variance and its conditional uncertainty.}
 \usage{
 plot_empirical_variance(
   x, clades = NULL, colors = NULL, palette = "Dark 3",

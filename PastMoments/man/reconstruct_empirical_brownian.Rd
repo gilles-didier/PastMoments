@@ -3,6 +3,7 @@
 \alias{reconstruct_empirical_variance}
 \alias{reconstruct_empirical_moments}
 \title{Reconstruct Brownian Empirical Moments}
+\description{Reconstruct conditional empirical moments through time under a Brownian model.}
 \usage{
 reconstruct_empirical_mean(
   tree, trait, clades = NULL, times = NULL, n_times = 2000L,

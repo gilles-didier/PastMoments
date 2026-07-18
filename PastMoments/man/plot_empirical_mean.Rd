@@ -2,6 +2,7 @@
 \alias{plot_empirical_mean}
 \alias{plot_empirical_mean_with_empirical_sd}
 \title{Plot the Reconstructed Empirical Mean}
+\description{Plot a reconstructed empirical mean and its conditional uncertainty.}
 \usage{
 plot_empirical_mean(
   x, clades = NULL, colors = NULL, palette = "Dark 3",

@@ -3,6 +3,7 @@
 \alias{reconstruct_empirical_variance_ou}
 \alias{reconstruct_empirical_moments_ou}
 \title{Reconstruct Ornstein--Uhlenbeck Empirical Moments}
+\description{Reconstruct conditional empirical moments through time under an Ornstein--Uhlenbeck model.}
 \usage{
 reconstruct_empirical_mean_ou(
   tree, trait, alpha = NULL, clades = NULL, times = NULL,

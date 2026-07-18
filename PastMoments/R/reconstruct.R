@@ -27,6 +27,7 @@
 #' @return A data.frame with one row per time and clade. The common columns are
 #'   time, clade, n_lineages, quantity, expectation and variance. Quantile
 #'   columns are named from their probabilities, for example q25, q50 and q75.
+#' @rdname reconstruct_empirical_brownian
 #' @export
 reconstruct_empirical_mean <- function(
     tree,
@@ -85,6 +86,7 @@ reconstruct_empirical_mean <- function(
 #' @return A data.frame with the same common columns as
 #'   reconstruct_empirical_mean(). Quantile columns are present only when probs
 #'   is supplied.
+#' @rdname reconstruct_empirical_brownian
 #' @export
 reconstruct_empirical_variance <- function(
     tree,
@@ -131,11 +133,11 @@ reconstruct_empirical_variance <- function(
 #' @param mean_probs Quantile probabilities for the empirical mean.
 #' @param variance_probs Quantile probabilities for the empirical variance, or
 #'   NULL to retain the fast analytic calculation only.
-#' @inheritParams reconstruct_empirical_variance
 #'
 #' @return A single data.frame. The quantity column identifies empirical_mean
 #'   and empirical_variance. If the two quantities use different probability
 #'   sets, unavailable quantiles are filled with NA.
+#' @rdname reconstruct_empirical_brownian
 #' @export
 reconstruct_empirical_moments <- function(
     tree,
@@ -210,6 +212,7 @@ reconstruct_empirical_moments <- function(
 #'
 #' @return A data.frame with one row per time and clade. Parameter estimates and
 #'   the alpha profile are stored as attributes.
+#' @rdname reconstruct_empirical_ou
 #' @export
 reconstruct_empirical_mean_ou <- function(
     tree,
@@ -259,10 +262,10 @@ reconstruct_empirical_mean_ou <- function(
 #' @param quantile_method Numerical method used for quadratic-form quantiles:
 #'   "qapprox", "davies" or "liu".
 #' @param eigen_tol Relative eigenvalue tolerance in the quadratic decomposition.
-#' @inheritParams reconstruct_empirical_mean_ou
 #'
 #' @return A data.frame in the same format as
 #'   reconstruct_empirical_variance().
+#' @rdname reconstruct_empirical_ou
 #' @export
 reconstruct_empirical_variance_ou <- function(
     tree,
@@ -314,10 +317,10 @@ reconstruct_empirical_variance_ou <- function(
 #' @param mean_probs Quantile probabilities for the empirical mean.
 #' @param variance_probs Quantile probabilities for the empirical variance, or
 #'   NULL to retain the analytic moments only.
-#' @inheritParams reconstruct_empirical_variance_ou
 #'
 #' @return A single data.frame containing the empirical mean and empirical
 #'   variance reconstructions.
+#' @rdname reconstruct_empirical_ou
 #' @export
 reconstruct_empirical_moments_ou <- function(
     tree,
@@ -373,6 +376,7 @@ reconstruct_empirical_moments_ou <- function(
 #' @param ... Additional arguments passed to [print.data.frame()].
 #' @param n Maximum number of rows to print.
 #' @return `x`, invisibly.
+#' @rdname empirical_moment_reconstruction
 #' @export
 print.empirical_moment_reconstruction <- function(x, ..., n = 10L) {
     model <- attr(x, "model")

@@ -1,6 +1,7 @@
 \name{plot_empirical_moments}
 \alias{plot_empirical_moments}
 \title{Plot Empirical Mean and Variance in Aligned Panels}
+\description{Plot reconstructed empirical means and variances in aligned panels.}
 \usage{
 plot_empirical_moments(
   x, clades = NULL, colors = NULL, palette = "Dark 3",

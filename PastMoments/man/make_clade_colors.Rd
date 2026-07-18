@@ -1,6 +1,7 @@
 \name{make_clade_colors}
 \alias{make_clade_colors}
 \title{Assign Colours to Clades}
+\description{Assign a distinct plotting colour to each reconstructed clade.}
 \usage{make_clade_colors(clades, colors = NULL, palette = "Dark 3", alpha = 1)}
 \arguments{
   \item{clades}{Character vector of unique clade names.}
