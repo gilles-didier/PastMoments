@@ -1,0 +1,64 @@
+\name{reconstruct_empirical_brownian}
+\alias{reconstruct_empirical_mean}
+\alias{reconstruct_empirical_variance}
+\alias{reconstruct_empirical_moments}
+\title{Reconstruct Brownian Empirical Moments}
+\usage{
+reconstruct_empirical_mean(
+  tree, trait, clades = NULL, times = NULL, n_times = 2000L,
+  sigma2 = NULL, probs = c(0.25, 0.5, 0.75), verbose = FALSE,
+  check_psd = FALSE, psd_tol = 1e-10
+)
+
+reconstruct_empirical_variance(
+  tree, trait, clades = NULL, times = NULL, n_times = 2000L,
+  sigma2 = NULL, probs = NULL,
+  quantile_method = c("qapprox", "davies", "liu"), verbose = FALSE,
+  check_psd = FALSE, psd_tol = 1e-10, eigen_tol = 1e-12
+)
+
+reconstruct_empirical_moments(
+  tree, trait, clades = NULL, times = NULL, n_times = 2000L,
+  sigma2 = NULL, mean_probs = c(0.25, 0.5, 0.75),
+  variance_probs = NULL,
+  quantile_method = c("qapprox", "davies", "liu"), verbose = FALSE,
+  check_psd = FALSE, psd_tol = 1e-10, eigen_tol = 1e-12
+)
+}
+\arguments{
+  \item{tree}{A rooted phylogenetic tree of class \code{"phylo"} with branch lengths.}
+  \item{trait}{Numeric tip values, preferably named by \code{tree$tip.label}.}
+  \item{clades}{\code{NULL} for all lineages, a character vector for one focal set, or a named list of character vectors.}
+  \item{times}{Positive times measured from the original root. If \code{NULL}, a regular grid is used.}
+  \item{n_times}{Number of grid points when \code{times} is \code{NULL}.}
+  \item{sigma2}{Brownian diffusion variance. If \code{NULL}, it is estimated by REML.}
+  \item{probs}{Quantile probabilities. For the empirical variance, \code{NULL} skips quantile calculation.}
+  \item{mean_probs}{Quantile probabilities for the empirical mean.}
+  \item{variance_probs}{Quantile probabilities for the empirical variance, or \code{NULL}.}
+  \item{quantile_method}{Quadratic-form quantile method: \code{"qapprox"}, \code{"davies"}, or \code{"liu"}.}
+  \item{verbose}{Whether to display a progress bar.}
+  \item{check_psd}{Whether to diagnose conditional covariance matrices numerically.}
+  \item{psd_tol}{Relative tolerance for the positive-semidefiniteness diagnostic.}
+  \item{eigen_tol}{Relative tolerance used in the quadratic-form decomposition.}
+}
+\details{
+The unknown Brownian root value is integrated out using the equivalent
+re-rooting representation. Empirical-mean quantiles are Gaussian. Empirical-
+variance expectations and variances are analytic; requested quantiles require
+\pkg{Qapprox} or \pkg{CompQuadForm}, depending on \code{quantile_method}.
+}
+\value{
+A data frame of class \code{empirical_moment_reconstruction}, with one row per
+time and clade. Common columns are \code{time}, \code{clade},
+\code{n_lineages}, \code{quantity}, \code{expectation}, and \code{variance}.
+Model settings and probability vectors are stored as attributes.
+}
+\examples{
+tree <- ape::read.tree(text = "((a:1,b:1):1,(c:1,d:1):1);")
+trait <- c(a = 1, b = 2, c = 3, d = 4)
+res <- reconstruct_empirical_moments(
+  tree, trait, times = seq(0.25, 2, length.out = 8), sigma2 = 1,
+  variance_probs = NULL
+)
+res
+}

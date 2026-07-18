@@ -1,0 +1,1359 @@
+## =============================================================================
+## Public curve functions
+## =============================================================================
+
+#' Plot the reconstructed empirical mean
+#'
+#' The solid curve is the conditional expectation. Since the empirical mean is
+#' conditionally Gaussian, its median is identical to its expectation.
+#'
+#' @param x A reconstruction object containing `empirical_mean`.
+#' @param clades Optional clade names to display.
+#' @param colors,palette Clade colours or an HCL palette name.
+#' @param interval How to draw an available conditional quantile interval.
+#' @param interval_probs Two available probabilities delimiting the interval.
+#' @param interval_alpha Transparency of a filled interval.
+#' @param halo_style Whether the filled interval is solid or hatched.
+#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+#' @param hatched_outline Whether to outline a hatched region.
+#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+#'   the hatched-region outline.
+#' @param time_start,xlim,ylim Displayed time and value ranges.
+#' @param xlab,ylab Axis labels.
+#' @param time_scale Whether time is measured from the root or before present.
+#' @param present_time Present time used for the reverse time scale.
+#' @param draw_x_axis Whether to draw the horizontal axis.
+#' @param bands,n_bands,band_color Optional alternating time bands.
+#' @param legend_pos Legend position, or `FALSE`.
+#' @param expectation_lwd Width of the expectation curve.
+#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+#' @param ... Additional graphical arguments.
+#' @return An invisible list containing plotting metadata.
+#' @export
+plot_empirical_mean <- function(
+    x,
+    clades = NULL,
+    colors = NULL,
+    palette = "Dark 3",
+    interval = c("ribbon", "lines", "both", "none"),
+    interval_probs = NULL,
+    interval_alpha = 0.14,
+    halo_style = c("solid", "hatched"),
+    hatch_density = 18,
+    hatch_angle = 45,
+    hatch_lwd = 0.7,
+    hatched_outline = TRUE,
+    hatched_outline_lty = 2,
+    hatched_outline_lwd = 0.8,
+    hatched_outline_alpha = 0.75,
+    time_start = NULL,
+    xlim = NULL,
+    ylim = NULL,
+    xlab = NULL,
+    ylab = "Empirical mean",
+    time_scale = c("from_root", "before_present"),
+    present_time = NULL,
+    draw_x_axis = TRUE,
+    bands = NULL,
+    n_bands = 0L,
+    band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    legend_pos = "topright",
+    expectation_lwd = 2,
+    cex.lab = 1.35,
+    cex.axis = 1.0,
+    cex.legend = 1.0,
+    ...
+) {
+    time_scale <- match.arg(time_scale)
+    if (is.null(xlab)) {
+        xlab <- if (time_scale == "from_root") "Time from root" else "Time before present"
+    }
+
+    .plot_empirical_quantity(
+        x = x,
+        quantity = "empirical_mean",
+        clades = clades,
+        colors = colors,
+        palette = palette,
+        interval = interval,
+        interval_probs = interval_probs,
+        interval_alpha = interval_alpha,
+        halo_style = halo_style,
+        hatch_density = hatch_density,
+        hatch_angle = hatch_angle,
+        hatch_lwd = hatch_lwd,
+        hatched_outline = hatched_outline,
+        hatched_outline_lty = hatched_outline_lty,
+        hatched_outline_lwd = hatched_outline_lwd,
+        hatched_outline_alpha = hatched_outline_alpha,
+        show_median = FALSE,
+        expectation_lwd = expectation_lwd,
+        time_start = time_start,
+        xlim = xlim,
+        ylim = ylim,
+        xlab = xlab,
+        ylab = ylab,
+        time_scale = time_scale,
+        present_time = present_time,
+        draw_x_axis = draw_x_axis,
+        bands = bands,
+        n_bands = n_bands,
+        band_color = band_color,
+        legend_pos = legend_pos,
+        cex.lab = cex.lab,
+        cex.axis = cex.axis,
+        cex.legend = cex.legend,
+        ...
+    )
+}
+
+
+
+#' Plot the empirical mean with expected empirical spread
+#'
+#' The envelope is the conditional empirical-mean expectation plus or minus
+#' the square root of the conditional expected empirical variance. It describes
+#' among-lineage dispersion and is not an interval for the empirical mean.
+#'
+#' @param x A reconstruction object containing both empirical quantities.
+#' @param clades Optional clade names to display.
+#' @param colors,palette Clade colours or an HCL palette name.
+#' @param envelope How to draw the empirical-spread envelope.
+#' @param envelope_alpha Transparency of a filled envelope.
+#' @param halo_style Whether the filled envelope is solid or hatched.
+#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+#' @param hatched_outline Whether to outline a hatched region.
+#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+#'   the hatched-region outline.
+#' @param envelope_lwd,envelope_lty Style of envelope boundary lines.
+#' @param time_start,xlim,ylim Displayed time and value ranges.
+#' @param xlab,ylab Axis labels.
+#' @param time_scale Whether time is measured from the root or before present.
+#' @param present_time Present time used for the reverse time scale.
+#' @param draw_x_axis Whether to draw the horizontal axis.
+#' @param bands,n_bands,band_color Optional alternating time bands.
+#' @param legend_pos Legend position, or `FALSE`.
+#' @param expectation_lwd Width of the expectation curve.
+#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+#' @param ylim_expand Relative expansion of an automatically computed y range.
+#' @param ... Additional graphical arguments.
+#' @return An invisible list containing plotting metadata and merged data.
+#' @export
+plot_empirical_mean_with_empirical_sd <- function(
+    x,
+    clades = NULL,
+    colors = NULL,
+    palette = "Dark 3",
+    envelope = c("ribbon", "lines", "both", "none"),
+    envelope_alpha = 0.14,
+    halo_style = c("hatched", "solid"),
+    hatch_density = 18,
+    hatch_angle = 45,
+    hatch_lwd = 0.7,
+    hatched_outline = TRUE,
+    hatched_outline_lty = 2,
+    hatched_outline_lwd = 0.8,
+    hatched_outline_alpha = 0.75,
+    envelope_lwd = 0.8,
+    envelope_lty = 3,
+    time_start = NULL,
+    xlim = NULL,
+    ylim = NULL,
+    xlab = NULL,
+    ylab = "Empirical mean",
+    time_scale = c("from_root", "before_present"),
+    present_time = NULL,
+    draw_x_axis = TRUE,
+    bands = NULL,
+    n_bands = 0L,
+    band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    legend_pos = "topright",
+    expectation_lwd = 2,
+    cex.lab = 1.35,
+    cex.axis = 1.0,
+    cex.legend = 1.0,
+    ylim_expand = 0.06,
+    ...
+) {
+    .validate_reconstruction_plot_data(x)
+    envelope <- match.arg(envelope)
+    halo_style <- match.arg(halo_style)
+    time_scale <- match.arg(time_scale)
+    if (!is.logical(hatched_outline) || length(hatched_outline) != 1L || is.na(hatched_outline)) {
+        stop("hatched_outline must be TRUE or FALSE.")
+    }
+    if (!is.numeric(hatched_outline_lty) || length(hatched_outline_lty) != 1L || !is.finite(hatched_outline_lty)) {
+        stop("hatched_outline_lty must be a finite scalar.")
+    }
+    if (!is.numeric(hatched_outline_lwd) || length(hatched_outline_lwd) != 1L || !is.finite(hatched_outline_lwd) || hatched_outline_lwd <= 0) {
+        stop("hatched_outline_lwd must be a strictly positive finite scalar.")
+    }
+    if (!is.numeric(hatched_outline_alpha) || length(hatched_outline_alpha) != 1L || !is.finite(hatched_outline_alpha) || hatched_outline_alpha < 0 || hatched_outline_alpha > 1) {
+        stop("hatched_outline_alpha must be a finite scalar in [0, 1].")
+    }
+
+    d_mean <- .subset_reconstruction_plot_data(
+        x, "empirical_mean", clades = clades
+    )
+    clade_names <- unique(d_mean$clade)
+    d_var <- .subset_reconstruction_plot_data(
+        x, "empirical_variance", clades = clade_names
+    )
+
+    mean_part <- d_mean[, c("time", "clade", "n_lineages", "expectation"),
+                        drop = FALSE]
+    names(mean_part)[names(mean_part) == "n_lineages"] <- "n_lineages_mean"
+    names(mean_part)[names(mean_part) == "expectation"] <- "mean_expectation"
+
+    var_part <- d_var[, c("time", "clade", "n_lineages", "expectation"),
+                      drop = FALSE]
+    names(var_part)[names(var_part) == "n_lineages"] <- "n_lineages_variance"
+    names(var_part)[names(var_part) == "expectation"] <- "empirical_variance_expectation"
+
+    d <- merge(
+        mean_part, var_part,
+        by = c("time", "clade"),
+        all = FALSE,
+        sort = FALSE
+    )
+    if (nrow(d) == 0L) {
+        stop("No matching mean and variance reconstruction rows are available.")
+    }
+
+    mismatch <- is.finite(d$n_lineages_mean) &
+        is.finite(d$n_lineages_variance) &
+        d$n_lineages_mean != d$n_lineages_variance
+    if (any(mismatch)) {
+        warning(
+            "The mean and variance results have different lineage counts for ",
+            sum(mismatch), " matched rows."
+        )
+    }
+
+    v <- d$empirical_variance_expectation
+    finite_v <- v[is.finite(v)]
+    scale <- if (length(finite_v) == 0L) 1 else max(1, max(abs(finite_v)))
+    substantially_negative <- is.finite(v) & v < -1e-10 * scale
+    if (any(substantially_negative)) {
+        warning(
+            "Negative expected empirical variances were found; their envelopes ",
+            "are set to NA."
+        )
+    }
+    small_negative <- is.finite(v) & v < 0 & !substantially_negative
+    v[small_negative] <- 0
+
+    d$empirical_sd <- ifelse(
+        is.finite(v) & v >= 0,
+        sqrt(v),
+        NA_real_
+    )
+    d$lower <- d$mean_expectation - d$empirical_sd
+    d$upper <- d$mean_expectation + d$empirical_sd
+    d$clade <- factor(d$clade, levels = clade_names)
+    d <- d[order(d$clade, d$time), , drop = FALSE]
+    d$clade <- as.character(d$clade)
+    rownames(d) <- NULL
+
+    cols <- make_clade_colors(clade_names, colors = colors, palette = palette)
+
+    xlim <- .resolve_time_window(d$time, time_start = time_start, xlim = xlim)
+    d <- .trim_plot_data_to_window(d, xlim)
+
+    if (is.null(ylim)) {
+        values <- d$mean_expectation
+        if (envelope != "none") {
+            values <- c(values, d$lower, d$upper)
+        }
+        values <- values[is.finite(values)]
+        if (length(values) == 0L) {
+            stop("No finite value is available for plotting.")
+        }
+        ylim <- range(values)
+        if (ylim[1L] == ylim[2L]) {
+            delta <- max(1, abs(ylim[1L])) * 0.05
+            ylim <- ylim + c(-delta, delta)
+        } else {
+            ylim <- grDevices::extendrange(ylim, f = ylim_expand)
+        }
+    }
+
+    if (is.null(xlab)) {
+        xlab <- if (time_scale == "from_root") {
+            "Time from root"
+        } else {
+            "Time before present"
+        }
+    }
+
+    bands <- .resolve_plot_bands(xlim, bands, n_bands)
+
+    graphics::plot(
+        xlim, ylim,
+        type = "n",
+        axes = FALSE,
+        frame.plot = FALSE,
+        xlab = if (isTRUE(draw_x_axis)) xlab else "",
+        ylab = ylab,
+        cex.lab = cex.lab,
+        cex.axis = cex.axis,
+        xaxs = "i",
+        ...
+    )
+
+    .draw_time_bands(bands, band_color)
+
+    for (nm in clade_names) {
+        dc <- d[d$clade == nm, , drop = FALSE]
+        dc <- dc[order(dc$time), , drop = FALSE]
+        col <- unname(cols[[nm]])
+
+        if (envelope %in% c("ribbon", "both")) {
+            .plot_finite_runs(
+                dc$time, dc$lower, dc$upper,
+                color = grDevices::adjustcolor(col, alpha.f = envelope_alpha),
+                halo_style = halo_style,
+                hatch_density = hatch_density,
+                hatch_angle = hatch_angle,
+                hatch_lwd = hatch_lwd
+            )
+            if (halo_style == "hatched" && isTRUE(hatched_outline) &&
+                envelope %in% c("ribbon", "both")) {
+                graphics::lines(
+                    dc$time, dc$lower,
+                    col = grDevices::adjustcolor(col, alpha.f = hatched_outline_alpha),
+                    lwd = hatched_outline_lwd, lty = hatched_outline_lty
+                )
+                graphics::lines(
+                    dc$time, dc$upper,
+                    col = grDevices::adjustcolor(col, alpha.f = hatched_outline_alpha),
+                    lwd = hatched_outline_lwd, lty = hatched_outline_lty
+                )
+            }
+        }
+        if (envelope %in% c("lines", "both")) {
+            graphics::lines(
+                dc$time, dc$lower,
+                col = grDevices::adjustcolor(col, alpha.f = 0.70),
+                lwd = envelope_lwd, lty = envelope_lty
+            )
+            graphics::lines(
+                dc$time, dc$upper,
+                col = grDevices::adjustcolor(col, alpha.f = 0.70),
+                lwd = envelope_lwd, lty = envelope_lty
+            )
+        }
+
+        graphics::lines(
+            dc$time, dc$mean_expectation,
+            col = col, lwd = expectation_lwd, lty = 1
+        )
+    }
+
+    if (isTRUE(draw_x_axis)) {
+        .draw_time_axis(
+            xlim,
+            time_scale = time_scale,
+            present_time = present_time,
+            cex.axis = cex.axis
+        )
+    }
+    graphics::axis(2, cex.axis = cex.axis)
+
+    if (!is.null(legend_pos) && !identical(legend_pos, FALSE)) {
+        graphics::legend(
+            legend_pos,
+            legend = clade_names,
+            col = unname(cols[clade_names]),
+            lty = 1,
+            lwd = expectation_lwd,
+            bty = "n",
+            cex = cex.legend
+        )
+    }
+
+    invisible(list(
+        colors = cols,
+        xlim = xlim,
+        ylim = ylim,
+        bands = bands,
+        data = d
+    ))
+}
+
+#' Plot the reconstructed empirical variance
+#'
+#' The expectation is always shown. The median and an interquantile interval are
+#' shown only when the required variance quantiles are present.
+#'
+#' @param x A reconstruction object containing `empirical_variance`.
+#' @param clades Optional clade names to display.
+#' @param colors,palette Clade colours or an HCL palette name.
+#' @param interval How to draw an available quantile interval.
+#' @param interval_probs Two available probabilities delimiting the interval.
+#' @param interval_alpha Transparency of a filled interval.
+#' @param halo_style Whether the filled interval is solid or hatched.
+#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+#' @param hatched_outline Whether to outline a hatched region.
+#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+#'   the hatched-region outline.
+#' @param show_median Whether to draw an available median.
+#' @param time_start,xlim,ylim Displayed time and value ranges.
+#' @param xlab,ylab Axis labels.
+#' @param time_scale Whether time is measured from the root or before present.
+#' @param present_time Present time used for the reverse time scale.
+#' @param draw_x_axis Whether to draw the horizontal axis.
+#' @param bands,n_bands,band_color Optional alternating time bands.
+#' @param legend_pos Clade legend position, or `FALSE`.
+#' @param summary_legend Whether to display a legend for expectation and median.
+#' @param summary_legend_pos Position of the summary legend.
+#' @param expectation_lwd Width of the expectation curve.
+#' @param median_lwd,median_lty Style of the median curve.
+#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+#' @param ... Additional graphical arguments.
+#' @return An invisible list containing plotting metadata.
+#' @export
+plot_empirical_variance <- function(
+    x,
+    clades = NULL,
+    colors = NULL,
+    palette = "Dark 3",
+    interval = c("ribbon", "lines", "both", "none"),
+    interval_probs = NULL,
+    interval_alpha = 0.14,
+    halo_style = c("solid", "hatched"),
+    hatch_density = 18,
+    hatch_angle = 45,
+    hatch_lwd = 0.7,
+    hatched_outline = TRUE,
+    hatched_outline_lty = 2,
+    hatched_outline_lwd = 0.8,
+    hatched_outline_alpha = 0.75,
+    show_median = TRUE,
+    time_start = NULL,
+    xlim = NULL,
+    ylim = NULL,
+    xlab = NULL,
+    ylab = "Empirical variance",
+    time_scale = c("from_root", "before_present"),
+    present_time = NULL,
+    draw_x_axis = TRUE,
+    bands = NULL,
+    n_bands = 0L,
+    band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    legend_pos = "topright",
+    summary_legend = TRUE,
+    summary_legend_pos = "topleft",
+    expectation_lwd = 2,
+    median_lwd = 1.3,
+    median_lty = 2,
+    cex.lab = 1.35,
+    cex.axis = 1.0,
+    cex.legend = 1.0,
+    ...
+) {
+    time_scale <- match.arg(time_scale)
+    if (is.null(xlab)) {
+        xlab <- if (time_scale == "from_root") "Time from root" else "Time before present"
+    }
+
+    .plot_empirical_quantity(
+        x = x,
+        quantity = "empirical_variance",
+        clades = clades,
+        colors = colors,
+        palette = palette,
+        interval = interval,
+        interval_probs = interval_probs,
+        interval_alpha = interval_alpha,
+        halo_style = halo_style,
+        hatch_density = hatch_density,
+        hatch_angle = hatch_angle,
+        hatch_lwd = hatch_lwd,
+        hatched_outline = hatched_outline,
+        hatched_outline_lty = hatched_outline_lty,
+        hatched_outline_lwd = hatched_outline_lwd,
+        hatched_outline_alpha = hatched_outline_alpha,
+        show_median = show_median,
+        expectation_lwd = expectation_lwd,
+        median_lwd = median_lwd,
+        median_lty = median_lty,
+        time_start = time_start,
+        xlim = xlim,
+        ylim = ylim,
+        xlab = xlab,
+        ylab = ylab,
+        time_scale = time_scale,
+        present_time = present_time,
+        draw_x_axis = draw_x_axis,
+        bands = bands,
+        n_bands = n_bands,
+        band_color = band_color,
+        legend_pos = legend_pos,
+        summary_legend = summary_legend,
+        summary_legend_pos = summary_legend_pos,
+        cex.lab = cex.lab,
+        cex.axis = cex.axis,
+        cex.legend = cex.legend,
+        ...
+    )
+}
+
+
+#' Plot empirical mean and variance in aligned panels
+#'
+#' @param x A reconstruction object containing both empirical quantities.
+#' @param clades Optional clade names to display.
+#' @param colors,palette Clade colours or an HCL palette name.
+#' @param mean_interval,variance_interval Interval display modes.
+#' @param mean_interval_probs,variance_interval_probs Requested interval
+#'   probabilities for the two quantities.
+#' @param mean_halo_style,variance_halo_style Solid or hatched interval styles.
+#' @param halo_style Backward-compatible override for `mean_halo_style`.
+#' @param mean_halo_alpha,variance_halo_alpha Interval transparencies.
+#' @param halo_alpha Backward-compatible override for `mean_halo_alpha`.
+#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+#' @param hatched_outline Whether to outline hatched regions.
+#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+#'   hatched-region outlines.
+#' @param show_variance_median Whether to draw an available variance median.
+#' @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
+#' @param time_scale Whether time is measured from the root or before present.
+#' @param present_time Present time used for the reverse time scale.
+#' @param bands,n_bands,band_color Optional alternating time bands.
+#' @param legend_pos Clade legend position, or `FALSE`.
+#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+#' @param panel_heights Relative heights of the mean and variance panels.
+#' @param ... Additional graphical arguments.
+#' @return An invisible list containing metadata for both panels.
+#' @export
+plot_empirical_moments <- function(
+    x,
+    clades = NULL,
+    colors = NULL,
+    palette = "Dark 3",
+    mean_interval = c("ribbon", "lines", "both", "none"),
+    variance_interval = c("ribbon", "lines", "both", "none"),
+    mean_interval_probs = NULL,
+    variance_interval_probs = NULL,
+    mean_halo_style = c("solid", "hatched"),
+    variance_halo_style = c("solid", "hatched"),
+    halo_style = NULL,
+    mean_halo_alpha = 0.14,
+    variance_halo_alpha = 0.14,
+    halo_alpha = NULL,
+    hatch_density = 18,
+    hatch_angle = 45,
+    hatch_lwd = 0.7,
+    hatched_outline = TRUE,
+    hatched_outline_lty = 2,
+    hatched_outline_lwd = 0.8,
+    hatched_outline_alpha = 0.75,
+    show_variance_median = TRUE,
+    time_start = NULL,
+    xlim = NULL,
+    mean_ylim = NULL,
+    variance_ylim = NULL,
+    time_scale = c("from_root", "before_present"),
+    present_time = NULL,
+    bands = NULL,
+    n_bands = 0L,
+    band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    legend_pos = "topright",
+    cex.lab = 1.35,
+    cex.axis = 1.0,
+    cex.legend = 1.0,
+    panel_heights = c(1, 1),
+    ...
+) {
+    .validate_reconstruction_plot_data(x)
+    time_scale <- match.arg(time_scale)
+    mean_interval <- match.arg(mean_interval)
+    variance_interval <- match.arg(variance_interval)
+    if (!is.null(halo_style)) {
+        mean_halo_style <- halo_style
+    }
+    if (!is.null(halo_alpha)) {
+        mean_halo_alpha <- halo_alpha
+    }
+    mean_halo_style <- match.arg(mean_halo_style)
+    variance_halo_style <- match.arg(variance_halo_style)
+    if (!is.numeric(mean_halo_alpha) || length(mean_halo_alpha) != 1L ||
+        !is.finite(mean_halo_alpha) || mean_halo_alpha < 0 || mean_halo_alpha > 1) {
+        stop("mean_halo_alpha must be a finite scalar in [0, 1].")
+    }
+    if (!is.numeric(variance_halo_alpha) || length(variance_halo_alpha) != 1L ||
+        !is.finite(variance_halo_alpha) || variance_halo_alpha < 0 ||
+        variance_halo_alpha > 1) {
+        stop("variance_halo_alpha must be a finite scalar in [0, 1].")
+    }
+
+    quantities <- unique(as.character(x$quantity))
+    has_mean <- "empirical_mean" %in% quantities
+    has_variance <- "empirical_variance" %in% quantities
+
+    if (!has_mean || !has_variance) {
+        stop("x must contain both empirical_mean and empirical_variance.")
+    }
+
+    if (is.null(clades)) {
+        clades <- unique(as.character(x$clade))
+    }
+    cols <- make_clade_colors(clades, colors = colors, palette = palette)
+
+    xlim <- .resolve_time_window(x$time, time_start = time_start, xlim = xlim)
+    bands <- .resolve_plot_bands(xlim, bands, n_bands)
+
+    oldpar <- graphics::par(no.readonly = TRUE)
+    on.exit({
+        graphics::layout(matrix(1L))
+        graphics::par(oldpar)
+    }, add = TRUE)
+
+    graphics::layout(matrix(c(1, 2), ncol = 1L), heights = panel_heights)
+
+    graphics::par(mar = c(0.4, 4.2, 1.0, 0.8))
+    mean_info <- plot_empirical_mean(
+        x,
+        clades = clades,
+        colors = cols,
+        interval = mean_interval,
+        interval_probs = mean_interval_probs,
+        interval_alpha = mean_halo_alpha,
+        halo_style = mean_halo_style,
+        hatch_density = hatch_density,
+        hatch_angle = hatch_angle,
+        hatch_lwd = hatch_lwd,
+        hatched_outline = hatched_outline,
+        hatched_outline_lty = hatched_outline_lty,
+        hatched_outline_lwd = hatched_outline_lwd,
+        hatched_outline_alpha = hatched_outline_alpha,
+        time_start = time_start,
+        xlim = xlim,
+        ylim = mean_ylim,
+        time_scale = time_scale,
+        present_time = present_time,
+        draw_x_axis = FALSE,
+        bands = bands,
+        band_color = band_color,
+        legend_pos = legend_pos,
+        cex.lab = cex.lab,
+        cex.axis = cex.axis,
+        cex.legend = cex.legend,
+        ...
+    )
+
+    graphics::par(mar = c(4.2, 4.2, 0.3, 0.8))
+    variance_info <- plot_empirical_variance(
+        x,
+        clades = clades,
+        colors = cols,
+        interval = variance_interval,
+        interval_probs = variance_interval_probs,
+        interval_alpha = variance_halo_alpha,
+        halo_style = variance_halo_style,
+        hatch_density = hatch_density,
+        hatch_angle = hatch_angle,
+        hatch_lwd = hatch_lwd,
+        hatched_outline = hatched_outline,
+        hatched_outline_lty = hatched_outline_lty,
+        hatched_outline_lwd = hatched_outline_lwd,
+        hatched_outline_alpha = hatched_outline_alpha,
+        show_median = show_variance_median,
+        time_start = time_start,
+        xlim = xlim,
+        ylim = variance_ylim,
+        time_scale = time_scale,
+        present_time = present_time,
+        draw_x_axis = TRUE,
+        bands = bands,
+        band_color = band_color,
+        legend_pos = FALSE,
+        summary_legend = show_variance_median,
+        cex.lab = cex.lab,
+        cex.axis = cex.axis,
+        cex.legend = cex.legend,
+        ...
+    )
+
+    invisible(list(
+        colors = cols,
+        xlim = xlim,
+        bands = bands,
+        mean = mean_info,
+        variance = variance_info
+    ))
+}
+
+
+## =============================================================================
+## Tree-colouring helpers
+## =============================================================================
+
+.compute_descendant_tips_for_plot <- function(tree) {
+    n_tip <- length(tree$tip.label)
+    n_nodes <- max(tree$edge)
+    children <- vector("list", n_nodes)
+
+    for (e in seq_len(nrow(tree$edge))) {
+        parent <- tree$edge[e, 1]
+        child <- tree$edge[e, 2]
+        children[[parent]] <- c(children[[parent]], child)
+    }
+
+    descendants <- vector("list", n_nodes)
+
+    visit <- function(node) {
+        if (!is.null(descendants[[node]])) {
+            return(descendants[[node]])
+        }
+
+        if (node <= n_tip) {
+            descendants[[node]] <<- node
+            return(node)
+        }
+
+        out <- integer(0)
+        for (child in children[[node]]) {
+            out <- c(out, visit(child))
+        }
+        descendants[[node]] <<- unique(out)
+        descendants[[node]]
+    }
+
+    root <- setdiff(tree$edge[, 1], tree$edge[, 2])
+    if (length(root) != 1L) {
+        stop("Could not identify a unique root.")
+    }
+    visit(root[[1L]])
+    descendants
+}
+
+
+.get_clade_mrca_for_plot <- function(tree, tip_indices) {
+    if (length(tip_indices) == 0L) {
+        return(NA_integer_)
+    }
+    if (length(tip_indices) == 1L) {
+        return(tip_indices[[1L]])
+    }
+
+    get_mrca <- .get_mrca_function(tree)
+    mrca <- tip_indices[[1L]]
+    for (tip in tip_indices[-1L]) {
+        mrca <- get_mrca(mrca, tip)
+    }
+    mrca
+}
+
+
+.edge_clade_membership_for_plot <- function(tree, clades,
+                                            include_stem = FALSE) {
+    clades <- .normalize_clades(tree, clades)
+    membership <- matrix(
+        FALSE,
+        nrow = nrow(tree$edge),
+        ncol = length(clades),
+        dimnames = list(NULL, names(clades))
+    )
+
+    descendants <- .compute_descendant_tips_for_plot(tree)
+
+    for (j in seq_along(clades)) {
+        idx <- match(clades[[j]], tree$tip.label)
+        missing <- clades[[j]][is.na(idx)]
+        if (length(missing) > 0L) {
+            warning(
+                "Tips absent from tree for clade ", names(clades)[j], ": ",
+                paste(missing, collapse = ", ")
+            )
+        }
+        idx <- idx[!is.na(idx)]
+        if (length(idx) == 0L) {
+            next
+        }
+
+        mrca <- .get_clade_mrca_for_plot(tree, idx)
+
+        for (e in seq_len(nrow(tree$edge))) {
+            child <- tree$edge[e, 2]
+            desc <- descendants[[child]]
+            inside <- length(desc) > 0L && all(desc %in% idx)
+
+            if (!inside) {
+                next
+            }
+            if (!include_stem && length(idx) > 1L && child == mrca) {
+                next
+            }
+
+            membership[e, j] <- TRUE
+        }
+    }
+
+    membership
+}
+
+
+.resolve_membership_colors_for_plot <- function(membership, clade_colors,
+                                                 other_color = "grey80",
+                                                 overlap_color = "black",
+                                                 overlap_policy = c("mixed", "first", "last")) {
+    overlap_policy <- match.arg(overlap_policy)
+    if (is.null(dim(membership))) {
+        membership <- matrix(membership, nrow = 1L)
+    }
+
+    out <- rep(other_color, nrow(membership))
+
+    for (i in seq_len(nrow(membership))) {
+        idx <- which(membership[i, ])
+        if (length(idx) == 0L) {
+            next
+        }
+        if (length(idx) == 1L) {
+            out[i] <- clade_colors[idx]
+        } else if (overlap_policy == "first") {
+            out[i] <- clade_colors[idx[1L]]
+        } else if (overlap_policy == "last") {
+            out[i] <- clade_colors[idx[length(idx)]]
+        } else {
+            out[i] <- overlap_color
+        }
+    }
+
+    out
+}
+
+
+.assign_tree_colors <- function(tree, clades, clade_colors,
+                                include_stem = FALSE,
+                                other_edge_color = "grey80",
+                                other_tip_color = "grey50",
+                                overlap_color = "black",
+                                overlap_policy = c("mixed", "first", "last")) {
+    overlap_policy <- match.arg(overlap_policy)
+    clades <- .normalize_clades(tree, clades)
+
+    edge_membership <- .edge_clade_membership_for_plot(
+        tree, clades, include_stem = include_stem
+    )
+    edge_colors <- .resolve_membership_colors_for_plot(
+        edge_membership,
+        clade_colors,
+        other_color = other_edge_color,
+        overlap_color = overlap_color,
+        overlap_policy = overlap_policy
+    )
+
+    tip_membership <- sapply(clades, function(z) tree$tip.label %in% z)
+    if (is.null(dim(tip_membership))) {
+        tip_membership <- matrix(tip_membership, ncol = 1L)
+    }
+    tip_colors <- .resolve_membership_colors_for_plot(
+        tip_membership,
+        clade_colors,
+        other_color = other_tip_color,
+        overlap_color = overlap_color,
+        overlap_policy = overlap_policy
+    )
+    names(tip_colors) <- tree$tip.label
+
+    list(edge = edge_colors, tip = tip_colors)
+}
+
+
+.get_last_phylo_plot <- function() {
+    env <- get(".PlotPhyloEnv", envir = asNamespace("ape"))
+    get("last_plot.phylo", envir = env)
+}
+
+
+.redraw_phylogram_edges <- function(tree, edge_colors, edge_lwd = 1) {
+    last <- .get_last_phylo_plot()
+    xx <- last$xx
+    yy <- last$yy
+
+    if (length(edge_colors) == 1L) {
+        edge_colors <- rep(edge_colors, nrow(tree$edge))
+    }
+    if (length(edge_lwd) == 1L) {
+        edge_lwd <- rep(edge_lwd, nrow(tree$edge))
+    }
+
+    for (e in seq_len(nrow(tree$edge))) {
+        parent <- tree$edge[e, 1]
+        child <- tree$edge[e, 2]
+
+        graphics::segments(
+            xx[parent], yy[child], xx[child], yy[child],
+            col = edge_colors[e], lwd = edge_lwd[e], lend = 1
+        )
+        graphics::segments(
+            xx[parent], yy[parent], xx[parent], yy[child],
+            col = edge_colors[e], lwd = edge_lwd[e], lend = 1
+        )
+    }
+
+    invisible(last)
+}
+
+
+## =============================================================================
+## Tree + trait + reconstruction figure
+## =============================================================================
+
+#' Plot the tree, tip traits, and reconstructed empirical moments
+#'
+#' @param x A reconstruction object.
+#' @param tree The rooted phylogenetic tree used for reconstruction.
+#' @param trait Observed tip values.
+#' @param clades Clades to colour; by default, those stored in `x`.
+#' @param colors,palette Clade colours or an HCL palette name.
+#' @param include_stem Whether to colour the stem ancestral to a focal crown.
+#' @param other_edge_color,other_tip_color Colours outside focal clades.
+#' @param overlap_color,overlap_policy Display of overlapping memberships.
+#' @param mean_display Whether the mean panel shows conditional quantiles or
+#'   expected empirical spread.
+#' @param show_variance_panel Whether to include the variance panel.
+#' @param mean_interval,variance_interval Interval display modes.
+#' @param mean_interval_probs,variance_interval_probs Requested interval
+#'   probabilities.
+#' @param mean_halo_style,variance_halo_style Solid or hatched interval styles.
+#' @param halo_style Backward-compatible override for `mean_halo_style`.
+#' @param mean_halo_alpha,variance_halo_alpha Interval transparencies.
+#' @param halo_alpha Backward-compatible override for `mean_halo_alpha`.
+#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+#' @param hatched_outline Whether to outline hatched regions.
+#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+#'   hatched-region outlines.
+#' @param show_variance_median Whether to draw an available variance median.
+#' @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
+#' @param time_scale Whether time is measured from the root or before present.
+#' @param present_time Present time used for the reverse time scale.
+#' @param bands,n_bands,band_color Optional alternating time bands.
+#' @param tree_lwd,trait_lwd Widths of tree edges and terminal trait bars.
+#' @param trait_axis Whether to draw the trait-value axis.
+#' @param legend_pos Clade legend position, or `FALSE`.
+#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+#' @param tree_fraction Optional fraction of figure height assigned to the tree.
+#' @param tree_height,moment_height Relative heights when `tree_fraction` is
+#'   `NULL`.
+#' @param left_margin,right_margin Panel margins.
+#' @param ... Additional arguments forwarded to the moment-panel functions.
+#' @return An invisible list containing plotting and layout metadata.
+#' @export
+plot_empirical_moments_with_tree <- function(
+    x,
+    tree,
+    trait,
+    clades = NULL,
+    colors = NULL,
+    palette = "Dark 3",
+    include_stem = FALSE,
+    other_edge_color = "grey80",
+    other_tip_color = "grey50",
+    overlap_color = "black",
+    overlap_policy = c("mixed", "first", "last"),
+    mean_display = c("conditional_quantiles", "empirical_sd"),
+    show_variance_panel = TRUE,
+    mean_interval = c("ribbon", "lines", "both", "none"),
+    variance_interval = c("ribbon", "lines", "both", "none"),
+    mean_interval_probs = NULL,
+    variance_interval_probs = NULL,
+    mean_halo_style = NULL,
+    variance_halo_style = c("solid", "hatched"),
+    halo_style = NULL,
+    mean_halo_alpha = 0.14,
+    variance_halo_alpha = 0.14,
+    halo_alpha = NULL,
+    hatch_density = 18,
+    hatch_angle = 45,
+    hatch_lwd = 0.7,
+    hatched_outline = TRUE,
+    hatched_outline_lty = 2,
+    hatched_outline_lwd = 0.8,
+    hatched_outline_alpha = 0.75,
+    show_variance_median = TRUE,
+    time_start = NULL,
+    xlim = NULL,
+    mean_ylim = NULL,
+    variance_ylim = NULL,
+    time_scale = c("from_root", "before_present"),
+    present_time = NULL,
+    bands = NULL,
+    n_bands = 0L,
+    band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    tree_lwd = 1,
+    trait_lwd = 1,
+    trait_axis = TRUE,
+    legend_pos = "topright",
+    cex.lab = 1.35,
+    cex.axis = 1.0,
+    cex.legend = 1.0,
+    tree_fraction = NULL,
+    tree_height = 1.2,
+    moment_height = 1,
+    left_margin = 4.2,
+    right_margin = 0.6,
+    ...
+) {
+    ## Additional graphical arguments in `...` are forwarded only to the
+    ## moment-panel plotting functions. Function-specific arguments above are
+    ## intercepted here and are therefore never passed accidentally to plot().
+    .validate_reconstruction_plot_data(x)
+    .validate_tree(tree)
+    if (!requireNamespace("ape", quietly = TRUE)) {
+        stop("Package 'ape' is required to plot the phylogenetic tree.")
+    }
+    trait <- .align_trait_to_tree(tree, trait, "trait")
+
+    overlap_policy <- match.arg(overlap_policy)
+    mean_display <- match.arg(mean_display)
+    time_scale <- match.arg(time_scale)
+    mean_interval <- match.arg(mean_interval)
+    variance_interval <- match.arg(variance_interval)
+    if (!is.null(halo_style) && is.null(mean_halo_style)) {
+        mean_halo_style <- halo_style
+    }
+    if (is.null(mean_halo_style)) {
+        mean_halo_style <- if (mean_display == "empirical_sd") "hatched" else "solid"
+    } else {
+        mean_halo_style <- match.arg(mean_halo_style, c("solid", "hatched"))
+    }
+    variance_halo_style <- match.arg(variance_halo_style)
+    if (!is.null(halo_alpha)) {
+        mean_halo_alpha <- halo_alpha
+    }
+    if (!is.numeric(mean_halo_alpha) || length(mean_halo_alpha) != 1L ||
+        !is.finite(mean_halo_alpha) || mean_halo_alpha < 0 || mean_halo_alpha > 1) {
+        stop("mean_halo_alpha must be a finite scalar in [0, 1].")
+    }
+    if (!is.numeric(variance_halo_alpha) || length(variance_halo_alpha) != 1L ||
+        !is.finite(variance_halo_alpha) || variance_halo_alpha < 0 ||
+        variance_halo_alpha > 1) {
+        stop("variance_halo_alpha must be a finite scalar in [0, 1].")
+    }
+    if (!is.logical(show_variance_panel) || length(show_variance_panel) != 1L ||
+        is.na(show_variance_panel)) {
+        stop("show_variance_panel must be TRUE or FALSE.")
+    }
+
+    quantities <- unique(as.character(x$quantity))
+    has_mean <- "empirical_mean" %in% quantities
+    has_variance <- "empirical_variance" %in% quantities
+
+    if (!has_mean && !has_variance) {
+        stop("x contains no plottable empirical quantity.")
+    }
+    if (mean_display == "empirical_sd" && (!has_mean || !has_variance)) {
+        stop(
+            "mean_display = 'empirical_sd' requires both empirical_mean and ",
+            "empirical_variance in x."
+        )
+    }
+    plot_variance <- has_variance && isTRUE(show_variance_panel)
+    if (!has_mean && !plot_variance) {
+        stop("No moment panel remains to be plotted.")
+    }
+
+    stored_clades <- attr(x, "clades")
+    if (is.null(clades)) {
+        if (!is.null(stored_clades)) {
+            clades <- stored_clades
+        } else {
+            stop("clades must be supplied when x has no 'clades' attribute.")
+        }
+    }
+    clades <- .normalize_clades(tree, clades)
+
+    plotted_clades <- unique(as.character(x$clade))
+    missing_results <- setdiff(names(clades), plotted_clades)
+    if (length(missing_results) > 0L) {
+        warning(
+            "No reconstruction rows are available for clades: ",
+            paste(missing_results, collapse = ", "), "."
+        )
+        clades <- clades[setdiff(names(clades), missing_results)]
+    }
+    if (length(clades) == 0L) {
+        stop("No clade remains after matching clades to reconstruction results.")
+    }
+
+    clade_names <- names(clades)
+    cols <- make_clade_colors(clade_names, colors = colors, palette = palette)
+
+    xlim <- .resolve_time_window(x$time, time_start = time_start, xlim = xlim)
+    if (is.null(present_time)) {
+        present_time <- max(.compute_node_depths(tree))
+    }
+    bands <- .resolve_plot_bands(xlim, bands, n_bands)
+
+    cw <- stats::reorder(tree, order = "cladewise")
+    tree_colors <- .assign_tree_colors(
+        cw,
+        clades,
+        clade_colors = cols,
+        include_stem = include_stem,
+        other_edge_color = other_edge_color,
+        other_tip_color = other_tip_color,
+        overlap_color = overlap_color,
+        overlap_policy = overlap_policy
+    )
+
+    n_tip <- length(cw$tip.label)
+    tree_ylim <- c(0.5, n_tip + 0.5)
+    n_moment_panels <- as.integer(has_mean) + as.integer(plot_variance)
+    n_rows <- 1L + n_moment_panels
+
+    if (is.null(tree_fraction)) {
+        layout_heights <- c(tree_height, rep(moment_height, n_moment_panels))
+    } else {
+        if (!is.numeric(tree_fraction) || length(tree_fraction) != 1L ||
+            !is.finite(tree_fraction) || tree_fraction <= 0 || tree_fraction >= 1) {
+            stop("tree_fraction must be a finite scalar strictly between 0 and 1.")
+        }
+        layout_heights <- c(
+            tree_fraction,
+            rep((1 - tree_fraction) / n_moment_panels, n_moment_panels)
+        )
+    }
+
+    layout_matrix <- matrix(0L, nrow = n_rows, ncol = 2L)
+    layout_matrix[1L, ] <- c(1L, 2L)
+    panel_ids <- seq.int(3L, length.out = n_moment_panels)
+    layout_matrix[seq.int(2L, n_rows), 1L] <- panel_ids
+
+    oldpar <- graphics::par(no.readonly = TRUE)
+    on.exit({
+        graphics::layout(matrix(1L))
+        graphics::par(oldpar)
+    }, add = TRUE)
+
+    graphics::layout(
+        layout_matrix,
+        widths = c(5, 1),
+        heights = layout_heights
+    )
+
+    ## --- Tree panel -------------------------------------------------------
+    graphics::par(
+        mar = c(0.2, left_margin, 0.8, right_margin),
+        xaxs = "i", yaxs = "i"
+    )
+
+    ape::plot.phylo(
+        cw,
+        direction = "rightwards",
+        show.tip.label = FALSE,
+        edge.color = tree_colors$edge,
+        edge.width = tree_lwd,
+        x.lim = xlim,
+        y.lim = tree_ylim,
+        no.margin = FALSE
+    )
+
+    last <- .get_last_phylo_plot()
+    tip_y <- last$yy[seq_along(cw$tip.label)]
+    names(tip_y) <- cw$tip.label
+
+    if (!is.null(bands)) {
+        .draw_time_bands(bands, band_color)
+        .redraw_phylogram_edges(cw, tree_colors$edge, tree_lwd)
+    }
+
+    ## --- Terminal trait bars ---------------------------------------------
+    graphics::par(mar = c(0.2, 0.2, 0.8, 1.0), xaxs = "i", yaxs = "i")
+
+    trait_ordered <- trait[cw$tip.label]
+    xr <- range(trait_ordered, na.rm = TRUE)
+    if (!all(is.finite(xr))) {
+        stop("trait contains no finite value.")
+    }
+    if (xr[1L] == xr[2L]) {
+        delta <- max(1, abs(xr[1L])) * 0.05
+        xr <- xr + c(-delta, delta)
+    }
+    baseline <- if (xr[1L] < 0 && xr[2L] > 0) 0 else xr[1L]
+
+    graphics::plot(
+        xr, tree_ylim,
+        type = "n", axes = FALSE,
+        xlab = "", ylab = "",
+        xaxs = "i", yaxs = "i"
+    )
+    graphics::segments(
+        baseline,
+        tip_y[cw$tip.label],
+        trait_ordered,
+        tip_y[cw$tip.label],
+        col = unname(tree_colors$tip[cw$tip.label]),
+        lwd = trait_lwd
+    )
+    graphics::abline(v = baseline, col = "grey60", lwd = 0.6)
+    if (isTRUE(trait_axis)) {
+        graphics::axis(1, cex.axis = 0.8, mgp = c(1, 0.3, 0))
+    }
+
+    ## --- Moment panels ----------------------------------------------------
+    panel_index <- 0L
+    mean_info <- variance_info <- NULL
+
+    if (has_mean) {
+        panel_index <- panel_index + 1L
+        is_last <- panel_index == n_moment_panels
+        graphics::par(
+            mar = c(if (is_last) 4.2 else 0.4, left_margin, 0.3, right_margin)
+        )
+
+        if (mean_display == "empirical_sd") {
+            mean_info <- plot_empirical_mean_with_empirical_sd(
+                x,
+                clades = clade_names,
+                colors = cols,
+                envelope = mean_interval,
+                envelope_alpha = mean_halo_alpha,
+                halo_style = mean_halo_style,
+                hatch_density = hatch_density,
+                hatch_angle = hatch_angle,
+                hatch_lwd = hatch_lwd,
+                hatched_outline = hatched_outline,
+                hatched_outline_lty = hatched_outline_lty,
+                hatched_outline_lwd = hatched_outline_lwd,
+                hatched_outline_alpha = hatched_outline_alpha,
+                time_start = time_start,
+                xlim = xlim,
+                ylim = mean_ylim,
+                time_scale = time_scale,
+                present_time = present_time,
+                draw_x_axis = is_last,
+                bands = bands,
+                band_color = band_color,
+                legend_pos = legend_pos,
+                cex.lab = cex.lab,
+                cex.axis = cex.axis,
+                cex.legend = cex.legend,
+                ...
+            )
+        } else {
+            mean_info <- plot_empirical_mean(
+                x,
+                clades = clade_names,
+                colors = cols,
+                interval = mean_interval,
+                interval_probs = mean_interval_probs,
+                interval_alpha = mean_halo_alpha,
+                halo_style = mean_halo_style,
+                hatch_density = hatch_density,
+                hatch_angle = hatch_angle,
+                hatch_lwd = hatch_lwd,
+                hatched_outline = hatched_outline,
+                hatched_outline_lty = hatched_outline_lty,
+                hatched_outline_lwd = hatched_outline_lwd,
+                hatched_outline_alpha = hatched_outline_alpha,
+                time_start = time_start,
+                xlim = xlim,
+                ylim = mean_ylim,
+                time_scale = time_scale,
+                present_time = present_time,
+                draw_x_axis = is_last,
+                bands = bands,
+                band_color = band_color,
+                legend_pos = legend_pos,
+                cex.lab = cex.lab,
+                cex.axis = cex.axis,
+                cex.legend = cex.legend,
+                ...
+            )
+        }
+    }
+
+    if (plot_variance) {
+        panel_index <- panel_index + 1L
+        is_last <- panel_index == n_moment_panels
+        graphics::par(
+            mar = c(if (is_last) 4.2 else 0.4, left_margin, 0.3, right_margin)
+        )
+
+        variance_info <- plot_empirical_variance(
+            x,
+            clades = clade_names,
+            colors = cols,
+            interval = variance_interval,
+            interval_probs = variance_interval_probs,
+            interval_alpha = variance_halo_alpha,
+            halo_style = variance_halo_style,
+            hatch_density = hatch_density,
+            hatch_angle = hatch_angle,
+            hatch_lwd = hatch_lwd,
+            hatched_outline = hatched_outline,
+            hatched_outline_lty = hatched_outline_lty,
+            hatched_outline_lwd = hatched_outline_lwd,
+            hatched_outline_alpha = hatched_outline_alpha,
+            show_median = show_variance_median,
+            time_start = time_start,
+            xlim = xlim,
+            ylim = variance_ylim,
+            time_scale = time_scale,
+            present_time = present_time,
+            draw_x_axis = is_last,
+            bands = bands,
+            band_color = band_color,
+            legend_pos = if (has_mean) FALSE else legend_pos,
+            summary_legend = show_variance_median,
+            cex.lab = cex.lab,
+            cex.axis = cex.axis,
+            cex.legend = cex.legend,
+            ...
+        )
+    }
+
+    invisible(list(
+        colors = cols,
+        edge_colors = tree_colors$edge,
+        tip_colors = tree_colors$tip,
+        tip_y = tip_y,
+        xlim = xlim,
+        tree_ylim = tree_ylim,
+        layout_heights = layout_heights,
+        tree_fraction = if (is.null(tree_fraction)) {
+            layout_heights[1L] / sum(layout_heights)
+        } else {
+            tree_fraction
+        },
+        bands = bands,
+        mean = mean_info,
+        variance = variance_info
+    ))
+}
+
+
+## =============================================================================
+## S3 plot method
+## =============================================================================
+
+#' Plot an empirical-moment reconstruction
+#'
+#' Dispatches to the mean, variance, or combined-panel plotting function
+#' according to the quantities contained in `x`.
+#'
+#' @param x An object of class `empirical_moment_reconstruction`.
+#' @param ... Additional arguments passed to the selected plotting function.
+#' @return Plotting metadata, invisibly.
+#' @export
+plot.empirical_moment_reconstruction <- function(x, ...) {
+    .validate_reconstruction_plot_data(x)
+    quantities <- unique(as.character(x$quantity))
+
+    if (setequal(quantities, c("empirical_mean", "empirical_variance"))) {
+        return(plot_empirical_moments(x, ...))
+    }
+    if (identical(quantities, "empirical_mean")) {
+        return(plot_empirical_mean(x, ...))
+    }
+    if (identical(quantities, "empirical_variance")) {
+        return(plot_empirical_variance(x, ...))
+    }
+
+    stop("x contains an unsupported combination of quantities.")
+}

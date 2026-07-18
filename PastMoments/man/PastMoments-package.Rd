@@ -1,0 +1,16 @@
+\name{PastMoments-package}
+\alias{PastMoments}
+\alias{PastMoments-package}
+\docType{package}
+\title{Reconstruction of Empirical Trait Moments through Phylogenetic Time}
+\description{
+\pkg{PastMoments} reconstructs conditional empirical means and variances of
+continuous traits along rooted phylogenetic trees under Brownian and stationary
+Ornstein--Uhlenbeck models.
+}
+\details{
+The package provides clade-specific reconstructions, analytic expectations and
+variances, optional quantiles of Gaussian quadratic forms, and graphical
+summaries. Time is measured from the original root of the supplied tree.
+}
+\author{Gilles Didier}

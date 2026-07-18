@@ -1,0 +1,33 @@
+Package: PastMoments
+Type: Package
+Title: Reconstruct Empirical Moments of Traits through Phylogenetic Time
+Version: 0.0.0.9000
+Authors@R: c(
+    person(
+        given = "Gilles",
+        family = "Didier",
+        role = c("aut", "cre"),
+        email = "gilles.didier@replace-me.invalid"
+    )
+    )
+Description: Reconstructs the conditional empirical mean and empirical
+    variance of continuous traits through time on rooted phylogenetic trees.
+    Brownian and stationary Ornstein--Uhlenbeck models are supported, together
+    with clade-specific reconstructions, analytic moments, optional quantiles
+    of Gaussian quadratic forms, and graphical summaries.
+License: GPL (>= 3)
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    ape,
+    graphics,
+    grDevices,
+    stats,
+    utils
+Suggests:
+    CompQuadForm,
+    Qapprox,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2

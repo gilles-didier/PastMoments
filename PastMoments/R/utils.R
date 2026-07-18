@@ -1,0 +1,416 @@
+# Empirical moments of Brownian and OU traits conditional on tip values
+# -----------------------------------------------------------------------------
+# This script reorganizes the Brownian reconstruction code around a single
+# computational engine and three public functions:
+#
+#   reconstruct_empirical_mean()
+#   reconstruct_empirical_variance()
+#   reconstruct_empirical_moments()
+#
+# The empirical mean is conditionally Gaussian, so its variance and quantiles
+# are inexpensive once the conditional Gaussian distribution of the active
+# lineages has been computed.
+#
+# For the empirical variance, its expectation and variance are available from
+# analytic quadratic-form formulas. Quantiles are optional because they require
+# numerical inversion of a non-central Gaussian quadratic-form distribution.
+#
+# Time is measured from the original root of the supplied tree. The root itself
+# (time 0) is excluded from the default grid because the current edge-based
+# convention represents lineages immediately after strictly positive times.
+#
+# In the Brownian functions, the unknown root value is integrated out by
+# re-rooting at the last tip. The OU functions use the equivalent stationary
+# representation induced by a flat prior on the common level and a Gaussian
+# prior with stationary variance on the root-optimum difference. By default,
+# alpha and the diffusion variance sigma2 are estimated by profile REML.
+#
+# OU analogues are provided with the suffix _ou. No package is attached
+# globally. Qapprox or CompQuadForm is required only when
+# empirical-variance quantiles are requested with the corresponding method.
+
+
+## =============================================================================
+## Basic linear algebra
+## =============================================================================
+
+.chol_spd <- function(M, name = "matrix") {
+    M <- (M + t(M)) / 2
+    tryCatch(
+        chol(M),
+        error = function(e) {
+            stop(
+                name, " is not numerically positive definite: ", e$message,
+                call. = FALSE
+            )
+        }
+    )
+}
+
+
+.chol_solve <- function(U, b) {
+    # Solve M x = b from the upper Cholesky factor U, with M = t(U) %*% U.
+    backsolve(U, forwardsolve(t(U), b))
+}
+
+
+.compute_variance_chol <- function(y, mean, UYY) {
+    # The re-rooting tip is fixed. The contrast dimension is therefore length(y).
+    x <- as.numeric(y - mean)
+    as.numeric(crossprod(x, .chol_solve(UYY, x))) / length(x)
+}
+
+
+.check_psd <- function(M, name = "matrix", tol = 1e-10) {
+    if (length(M) == 0L) {
+        return(invisible(NA_real_))
+    }
+
+    ev <- eigen((M + t(M)) / 2, symmetric = TRUE, only.values = TRUE)$values
+    scale <- max(1, max(abs(ev)))
+
+    if (min(ev) < -tol * scale) {
+        warning(sprintf(
+            "%s is not numerically positive semidefinite: minimum eigenvalue = %g",
+            name, min(ev)
+        ))
+    }
+
+    invisible(min(ev))
+}
+
+
+## =============================================================================
+## Tree utilities
+## =============================================================================
+
+.validate_tree <- function(tree) {
+    if (!inherits(tree, "phylo")) {
+        stop("tree must inherit from class 'phylo'.")
+    }
+    if (is.null(tree$edge) || !is.matrix(tree$edge) || ncol(tree$edge) != 2L) {
+        stop("tree$edge must be a two-column parent-child matrix.")
+    }
+    if (is.null(tree$edge.length)) {
+        stop("tree$edge.length is required.")
+    }
+    if (length(tree$edge.length) != nrow(tree$edge)) {
+        stop("tree$edge.length must have one value per edge.")
+    }
+    if (any(!is.finite(tree$edge.length)) || any(tree$edge.length < 0)) {
+        stop("tree$edge.length must contain finite nonnegative values.")
+    }
+    if (is.null(tree$tip.label) || length(tree$tip.label) < 2L) {
+        stop("tree must contain at least two labelled tips.")
+    }
+    if (is.null(tree$Nnode) || length(tree$Nnode) != 1L || tree$Nnode < 1L) {
+        stop("tree$Nnode must be a positive scalar.")
+    }
+    if (anyDuplicated(tree$tip.label)) {
+        stop("tree$tip.label contains duplicated labels.")
+    }
+
+    # The re-rooting code preserves edge rows and assumes the standard ape
+    # numbering: tips are 1,...,Ntip and internal nodes follow consecutively.
+    parents <- tree$edge[, 1]
+    children <- tree$edge[, 2]
+    tips <- setdiff(children, parents)
+    internals <- setdiff(parents, tips)
+    expected_tips <- seq_along(tree$tip.label)
+    expected_internals <- length(tree$tip.label) + seq_len(tree$Nnode)
+
+    if (!setequal(tips, expected_tips)) {
+        stop("tree tips must be numbered 1,...,Ntip.")
+    }
+    if (!setequal(internals, expected_internals)) {
+        stop("internal nodes must be numbered Ntip+1,...,Ntip+Nnode.")
+    }
+    if (max(tree$edge) != length(tree$tip.label) + tree$Nnode) {
+        stop("tree node numbering is not consecutive.")
+    }
+
+    root <- setdiff(parents, children)
+    if (length(root) != 1L) {
+        stop("Could not identify a unique root.")
+    }
+
+    invisible(TRUE)
+}
+
+
+.compute_node_depths <- function(tree) {
+    n_nodes <- length(tree$tip.label) + tree$Nnode
+    if (n_nodes <= 0L) {
+        stop("The tree contains no node.")
+    }
+
+    outgoing <- vector("list", n_nodes)
+    for (e in seq_len(nrow(tree$edge))) {
+        parent <- tree$edge[e, 1]
+        outgoing[[parent]] <- c(outgoing[[parent]], e)
+    }
+
+    root <- setdiff(tree$edge[, 1], tree$edge[, 2])
+    if (length(root) != 1L) {
+        stop("Could not identify a unique root.")
+    }
+    root <- root[[1L]]
+
+    depths <- numeric(n_nodes)
+    stack <- integer(n_nodes)
+    top <- 1L
+    stack[top] <- root
+
+    while (top > 0L) {
+        node <- stack[top]
+        top <- top - 1L
+
+        for (e in outgoing[[node]]) {
+            child <- tree$edge[e, 2]
+            depths[child] <- depths[node] + tree$edge.length[e]
+            top <- top + 1L
+            stack[top] <- child
+        }
+    }
+
+    depths
+}
+
+
+.get_mrca_function <- function(tree) {
+    edge <- tree$edge
+    n_nodes <- max(edge)
+
+    parent <- rep(NA_integer_, n_nodes)
+    children <- vector("list", n_nodes)
+
+    for (e in seq_len(nrow(edge))) {
+        p <- edge[e, 1]
+        child <- edge[e, 2]
+        parent[child] <- p
+        children[[p]] <- c(children[[p]], child)
+    }
+
+    root <- setdiff(edge[, 1], edge[, 2])
+    if (length(root) != 1L) {
+        stop("Could not identify a unique root.")
+    }
+    root <- root[[1L]]
+
+    level <- rep(NA_integer_, n_nodes)
+    level[root] <- 0L
+    stack <- root
+
+    while (length(stack) > 0L) {
+        u <- stack[[length(stack)]]
+        stack <- stack[-length(stack)]
+
+        for (v in children[[u]]) {
+            level[v] <- level[u] + 1L
+            stack <- c(stack, v)
+        }
+    }
+
+    function(a, b) {
+        while (level[a] > level[b]) {
+            a <- parent[a]
+        }
+        while (level[b] > level[a]) {
+            b <- parent[b]
+        }
+        while (a != b) {
+            a <- parent[a]
+            b <- parent[b]
+        }
+        a
+    }
+}
+
+
+.re_root_tree_at_last_tip <- function(tree) {
+    # The original algorithm re-roots at the last tip and treats its observed
+    # value as fixed. Keeping the last tip avoids a complete ape reindexing.
+    node <- length(tree$tip.label)
+    edge <- which(tree$edge[, 2] == node)
+
+    if (length(edge) != 1L) {
+        stop("The last tip must have exactly one incoming edge.")
+    }
+
+    prec <- node
+    cur <- tree$edge[edge, 1]
+    tree$edge[edge, 1] <- tree$edge[edge, 2]
+    tree$edge[edge, 2] <- cur
+
+    while (length(edge <- which(tree$edge[, 2] == cur)) > 0L) {
+        if (length(edge) > 2L) {
+            stop("Unexpected tree indexing while re-rooting.")
+        }
+
+        edge <- edge[tree$edge[edge, 1] != prec]
+        if (length(edge) == 0L) {
+            break
+        }
+
+        prec <- cur
+        cur <- tree$edge[edge, 1]
+        tree$edge[edge, 1] <- tree$edge[edge, 2]
+        tree$edge[edge, 2] <- cur
+    }
+
+    tree$tip.label <- tree$tip.label[-node]
+    tree$Nnode <- max(tree$edge) - length(tree$tip.label)
+    tree
+}
+
+
+## =============================================================================
+## Input normalization
+## =============================================================================
+
+.align_trait_to_tree <- function(tree, trait, name = "trait") {
+    # Return a numeric vector ordered as tree$tip.label.
+    if (is.data.frame(trait) || is.matrix(trait)) {
+        if (ncol(trait) != 1L) {
+            stop(name, " must be a vector or a one-column matrix/data.frame.")
+        }
+        rn <- rownames(trait)
+        trait <- trait[, 1]
+        if (is.null(names(trait)) && !is.null(rn)) {
+            names(trait) <- rn
+        }
+    }
+
+    trait_names <- names(trait)
+    trait <- as.numeric(trait)
+    if (!is.null(trait_names)) {
+        names(trait) <- trait_names
+    }
+
+    if (is.null(names(trait))) {
+        if (length(trait) != length(tree$tip.label)) {
+            stop(
+                name, " is unnamed and has length ", length(trait),
+                ", whereas the tree has ", length(tree$tip.label), " tips."
+            )
+        }
+        names(trait) <- tree$tip.label
+        return(trait)
+    }
+
+    missing_tips <- setdiff(tree$tip.label, names(trait))
+    if (length(missing_tips) > 0L) {
+        stop(
+            name, " is missing values for tree tips: ",
+            paste(head(missing_tips, 10L), collapse = ", "),
+            if (length(missing_tips) > 10L) " ..." else ""
+        )
+    }
+
+    trait <- trait[tree$tip.label]
+    if (anyNA(trait)) {
+        stop(name, " contains NA after matching to tree$tip.label.")
+    }
+
+    names(trait) <- tree$tip.label
+    trait
+}
+
+
+.normalize_clades <- function(tree, clades) {
+    # clades = NULL means that all active lineages are treated as one group.
+    if (is.null(clades)) {
+        return(list(all = tree$tip.label))
+    }
+
+    # A character vector is accepted as a convenient single-clade shorthand.
+    if (is.character(clades)) {
+        clades <- list(clade = clades)
+    }
+
+    if (!is.list(clades) || length(clades) == 0L) {
+        stop("clades must be NULL, a character vector, or a non-empty list.")
+    }
+
+    nm <- names(clades)
+    if (is.null(nm)) {
+        nm <- paste0("clade_", seq_along(clades))
+    } else {
+        empty <- is.na(nm) | !nzchar(nm)
+        nm[empty] <- paste0("clade_", which(empty))
+    }
+    if (anyDuplicated(nm)) {
+        stop("clade names must be unique.")
+    }
+
+    clades <- lapply(clades, function(z) unique(as.character(z)))
+    names(clades) <- nm
+    clades
+}
+
+
+.validate_probs <- function(probs, name = "probs", allow_null = TRUE) {
+    if (is.null(probs)) {
+        if (allow_null) {
+            return(numeric(0))
+        }
+        stop(name, " cannot be NULL.")
+    }
+
+    probs <- as.numeric(probs)
+    if (length(probs) == 0L || any(!is.finite(probs)) ||
+        any(probs <= 0) || any(probs >= 1)) {
+        stop(name, " must contain finite probabilities strictly between 0 and 1.")
+    }
+    if (anyDuplicated(probs)) {
+        stop(name, " contains duplicated probabilities.")
+    }
+
+    probs
+}
+
+
+.probability_column_names <- function(probs) {
+    if (length(probs) == 0L) {
+        return(character(0))
+    }
+
+    pct <- format(100 * probs, scientific = FALSE, trim = TRUE, digits = 12)
+    pct <- gsub("\\.", "_", pct)
+    make.unique(paste0("q", pct), sep = "_")
+}
+
+
+.prepare_times <- function(total_depth, times = NULL, n_times = 2000L) {
+    if (!is.finite(total_depth) || total_depth <= 0) {
+        stop("The maximum tree depth must be strictly positive.")
+    }
+
+    if (is.null(times)) {
+        if (!is.numeric(n_times) || length(n_times) != 1L ||
+            !is.finite(n_times) || n_times < 1 || n_times != as.integer(n_times)) {
+            stop("n_times must be a strictly positive integer.")
+        }
+        n_times <- as.integer(n_times)
+        return(seq(total_depth / n_times, total_depth, length.out = n_times))
+    }
+
+    times <- as.numeric(times)
+    if (length(times) == 0L || any(!is.finite(times))) {
+        stop("times must contain finite values.")
+    }
+
+    tol <- 1e-12 * max(1, total_depth)
+    if (any(times <= 0)) {
+        stop("times must be strictly positive; time 0 is not represented.")
+    }
+    if (any(times > total_depth + tol)) {
+        stop("times cannot exceed the maximum tip depth.")
+    }
+
+    times[times > total_depth] <- total_depth
+    sort(unique(times))
+}
+
+
+## =============================================================================
