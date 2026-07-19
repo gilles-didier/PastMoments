@@ -30,8 +30,10 @@ plot_empirical_moments(
   \item{colors, palette}{Clade colours or an HCL palette name.}
   \item{mean_interval, variance_interval}{Display modes for the two intervals.}
   \item{mean_interval_probs, variance_interval_probs}{Requested interval probabilities.}
-  \item{mean_halo_style, variance_halo_style, halo_style}{Solid or hatched region controls.}
-  \item{mean_halo_alpha, variance_halo_alpha, halo_alpha}{Transparency controls.}
+  \item{halo_style}{Common solid or hatched style for both intervals.}
+  \item{mean_halo_style, variance_halo_style}{Panel-specific styles; explicitly supplied values take priority over \code{halo_style}.}
+  \item{halo_alpha}{Common transparency for both intervals.}
+  \item{mean_halo_alpha, variance_halo_alpha}{Panel-specific transparencies; explicitly supplied values take priority over \code{halo_alpha}.}
   \item{hatch_density, hatch_angle, hatch_lwd}{Hatching controls.}
   \item{hatched_outline, hatched_outline_lty, hatched_outline_lwd, hatched_outline_alpha}{Outline controls.}
   \item{show_variance_median}{Whether to display the variance median when available.}

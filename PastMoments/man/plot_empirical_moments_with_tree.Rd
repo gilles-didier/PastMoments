@@ -44,8 +44,10 @@ plot_empirical_moments_with_tree(
   \item{show_variance_panel}{Whether to include the variance panel.}
   \item{mean_interval, variance_interval}{Interval display modes.}
   \item{mean_interval_probs, variance_interval_probs}{Requested interval probabilities.}
-  \item{mean_halo_style, variance_halo_style, halo_style}{Solid or hatched region controls.}
-  \item{mean_halo_alpha, variance_halo_alpha, halo_alpha}{Transparency controls.}
+  \item{halo_style}{Common solid or hatched style for both moment panels.}
+  \item{mean_halo_style, variance_halo_style}{Panel-specific styles; explicitly supplied values take priority over \code{halo_style}.}
+  \item{halo_alpha}{Common transparency for both moment panels.}
+  \item{mean_halo_alpha, variance_halo_alpha}{Panel-specific transparencies; explicitly supplied values take priority over \code{halo_alpha}.}
   \item{hatch_density, hatch_angle, hatch_lwd}{Hatching controls.}
   \item{hatched_outline, hatched_outline_lty, hatched_outline_lwd, hatched_outline_alpha}{Outline controls.}
   \item{show_variance_median}{Whether to show an available variance median.}

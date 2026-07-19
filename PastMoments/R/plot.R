@@ -509,10 +509,12 @@ plot_empirical_variance <- function(
 #' @param mean_interval,variance_interval Interval display modes.
 #' @param mean_interval_probs,variance_interval_probs Requested interval
 #'   probabilities for the two quantities.
-#' @param mean_halo_style,variance_halo_style Solid or hatched interval styles.
-#' @param halo_style Backward-compatible override for `mean_halo_style`.
-#' @param mean_halo_alpha,variance_halo_alpha Interval transparencies.
-#' @param halo_alpha Backward-compatible override for `mean_halo_alpha`.
+#' @param halo_style Common solid or hatched style for both intervals.
+#' @param mean_halo_style,variance_halo_style Panel-specific styles. An
+#'   explicitly supplied value takes priority over `halo_style`.
+#' @param halo_alpha Common transparency for both intervals.
+#' @param mean_halo_alpha,variance_halo_alpha Panel-specific transparencies. An
+#'   explicitly supplied value takes priority over `halo_alpha`.
 #' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
 #' @param hatched_outline Whether to outline hatched regions.
 #' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
@@ -567,15 +569,30 @@ plot_empirical_moments <- function(
     panel_heights = c(1, 1),
     ...
 ) {
+    mean_halo_style_missing <- missing(mean_halo_style)
+    variance_halo_style_missing <- missing(variance_halo_style)
+    mean_halo_alpha_missing <- missing(mean_halo_alpha)
+    variance_halo_alpha_missing <- missing(variance_halo_alpha)
+
     .validate_reconstruction_plot_data(x)
     time_scale <- match.arg(time_scale)
     mean_interval <- match.arg(mean_interval)
     variance_interval <- match.arg(variance_interval)
     if (!is.null(halo_style)) {
-        mean_halo_style <- halo_style
+        if (mean_halo_style_missing) {
+            mean_halo_style <- halo_style
+        }
+        if (variance_halo_style_missing) {
+            variance_halo_style <- halo_style
+        }
     }
     if (!is.null(halo_alpha)) {
-        mean_halo_alpha <- halo_alpha
+        if (mean_halo_alpha_missing) {
+            mean_halo_alpha <- halo_alpha
+        }
+        if (variance_halo_alpha_missing) {
+            variance_halo_alpha <- halo_alpha
+        }
     }
     mean_halo_style <- match.arg(mean_halo_style)
     variance_halo_style <- match.arg(variance_halo_style)
@@ -681,6 +698,8 @@ plot_empirical_moments <- function(
         colors = cols,
         xlim = xlim,
         bands = bands,
+        halo_style = c(mean = mean_halo_style, variance = variance_halo_style),
+        halo_alpha = c(mean = mean_halo_alpha, variance = variance_halo_alpha),
         mean = mean_info,
         variance = variance_info
     ))
@@ -920,10 +939,12 @@ plot_empirical_moments <- function(
 #' @param mean_interval,variance_interval Interval display modes.
 #' @param mean_interval_probs,variance_interval_probs Requested interval
 #'   probabilities.
-#' @param mean_halo_style,variance_halo_style Solid or hatched interval styles.
-#' @param halo_style Backward-compatible override for `mean_halo_style`.
-#' @param mean_halo_alpha,variance_halo_alpha Interval transparencies.
-#' @param halo_alpha Backward-compatible override for `mean_halo_alpha`.
+#' @param halo_style Common solid or hatched style for both moment panels.
+#' @param mean_halo_style,variance_halo_style Panel-specific styles. An
+#'   explicitly supplied value takes priority over `halo_style`.
+#' @param halo_alpha Common transparency for both moment panels.
+#' @param mean_halo_alpha,variance_halo_alpha Panel-specific transparencies. An
+#'   explicitly supplied value takes priority over `halo_alpha`.
 #' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
 #' @param hatched_outline Whether to outline hatched regions.
 #' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
@@ -999,6 +1020,11 @@ plot_empirical_moments_with_tree <- function(
     right_margin = 0.6,
     ...
 ) {
+    mean_halo_style_missing <- missing(mean_halo_style)
+    variance_halo_style_missing <- missing(variance_halo_style)
+    mean_halo_alpha_missing <- missing(mean_halo_alpha)
+    variance_halo_alpha_missing <- missing(variance_halo_alpha)
+
     ## Additional graphical arguments in `...` are forwarded only to the
     ## moment-panel plotting functions. Function-specific arguments above are
     ## intercepted here and are therefore never passed accidentally to plot().
@@ -1014,8 +1040,13 @@ plot_empirical_moments_with_tree <- function(
     time_scale <- match.arg(time_scale)
     mean_interval <- match.arg(mean_interval)
     variance_interval <- match.arg(variance_interval)
-    if (!is.null(halo_style) && is.null(mean_halo_style)) {
-        mean_halo_style <- halo_style
+    if (!is.null(halo_style)) {
+        if (mean_halo_style_missing) {
+            mean_halo_style <- halo_style
+        }
+        if (variance_halo_style_missing) {
+            variance_halo_style <- halo_style
+        }
     }
     if (is.null(mean_halo_style)) {
         mean_halo_style <- if (mean_display == "empirical_sd") "hatched" else "solid"
@@ -1024,7 +1055,12 @@ plot_empirical_moments_with_tree <- function(
     }
     variance_halo_style <- match.arg(variance_halo_style)
     if (!is.null(halo_alpha)) {
-        mean_halo_alpha <- halo_alpha
+        if (mean_halo_alpha_missing) {
+            mean_halo_alpha <- halo_alpha
+        }
+        if (variance_halo_alpha_missing) {
+            variance_halo_alpha <- halo_alpha
+        }
     }
     if (!is.numeric(mean_halo_alpha) || length(mean_halo_alpha) != 1L ||
         !is.finite(mean_halo_alpha) || mean_halo_alpha < 0 || mean_halo_alpha > 1) {
@@ -1323,6 +1359,8 @@ plot_empirical_moments_with_tree <- function(
             tree_fraction
         },
         bands = bands,
+        halo_style = c(mean = mean_halo_style, variance = variance_halo_style),
+        halo_alpha = c(mean = mean_halo_alpha, variance = variance_halo_alpha),
         mean = mean_info,
         variance = variance_info
     ))
