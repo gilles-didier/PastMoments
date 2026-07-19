@@ -330,6 +330,26 @@ make_tips_contemporaneous <- function(tree, tips, target_time = NULL,
 }
 
 
+.compute_mrca_matrix <- function(tree) {
+    get_mrca <- .get_mrca_function(tree)
+    n_nodes <- max(tree$edge)
+    mrca <- matrix(0L, nrow = n_nodes, ncol = n_nodes)
+    diag(mrca) <- seq_len(n_nodes)
+
+    if (n_nodes > 1L) {
+        for (i in seq_len(n_nodes - 1L)) {
+            for (j in (i + 1L):n_nodes) {
+                ancestor <- get_mrca(i, j)
+                mrca[i, j] <- ancestor
+                mrca[j, i] <- ancestor
+            }
+        }
+    }
+
+    mrca
+}
+
+
 .re_root_tree_at_last_tip <- function(tree) {
     # The original algorithm re-roots at the last tip and treats its observed
     # value as fixed. Keeping the last tip avoids a complete ape reindexing.

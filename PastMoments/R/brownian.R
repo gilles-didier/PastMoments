@@ -12,19 +12,17 @@
     depths_tree <- .compute_node_depths(tree)
     depths_retree <- .compute_node_depths(retree)
     n_tips_retree <- n_tips - 1L
-    get_mrca_retree <- .get_mrca_function(retree)
+    mrca_retree <- .compute_mrca_matrix(retree)
 
     # Brownian covariance matrix of the non-fixed tips on the re-rooted tree.
-    MYY <- matrix(0, n_tips_retree, n_tips_retree)
-    for (i in seq_len(n_tips_retree)) {
-        MYY[i, i] <- depths_retree[i]
-        if (i < n_tips_retree) {
-            for (j in (i + 1L):n_tips_retree) {
-                MYY[i, j] <- MYY[j, i] <-
-                    depths_retree[get_mrca_retree(i, j)]
-            }
-        }
-    }
+    tip_mrca <- mrca_retree[
+        seq_len(n_tips_retree), seq_len(n_tips_retree), drop = FALSE
+    ]
+    MYY <- matrix(
+        depths_retree[tip_mrca],
+        nrow = n_tips_retree,
+        ncol = n_tips_retree
+    )
 
     UYY <- .chol_spd(MYY, "MYY")
     y_centered <- as.numeric(trait[-reroot] - trait[reroot])
@@ -51,7 +49,7 @@
         depths_retree = depths_retree,
         n_tips_retree = n_tips_retree,
         total_depth = max(depths_tree),
-        get_mrca_retree = get_mrca_retree,
+        mrca_retree = mrca_retree,
         MYY = MYY,
         UYY = UYY,
         alpha_y = alpha_y
@@ -150,10 +148,9 @@
     retree <- setup$retree
     depths_tree <- setup$depths_tree
     depths_retree <- setup$depths_retree
-    get_mrca <- setup$get_mrca_retree
+    mrca_retree <- setup$mrca_retree
 
     x_depth <- numeric(n)
-    MXX <- matrix(0, n, n)
 
     for (i in seq_along(active_edges)) {
         e <- active_edges[i]
@@ -167,41 +164,38 @@
             x_depth[i] <- depths_retree[retree$edge[e, 1]] -
                 time + depths_tree[tree$edge[e, 2]]
         }
-        MXX[i, i] <- x_depth[i]
     }
 
-    if (n > 1L) {
-        for (i in seq_len(n - 1L)) {
-            child_i <- retree$edge[active_edges[i], 2]
+    active_children <- retree$edge[active_edges, 2]
+    mrca_xx <- mrca_retree[
+        active_children, active_children, drop = FALSE
+    ]
+    MXX <- matrix(depths_retree[mrca_xx], nrow = n, ncol = n)
+    child_by_row <- matrix(active_children, nrow = n, ncol = n)
+    depth_by_row <- matrix(x_depth, nrow = n, ncol = n)
+    row_is_ancestor <- mrca_xx == child_by_row
+    col_is_ancestor <- mrca_xx == t(child_by_row)
+    MXX[row_is_ancestor] <- depth_by_row[row_is_ancestor]
+    MXX[col_is_ancestor] <- t(depth_by_row)[col_is_ancestor]
 
-            for (j in (i + 1L):n) {
-                child_j <- retree$edge[active_edges[j], 2]
-                mrca <- get_mrca(child_i, child_j)
-
-                if (mrca == child_i) {
-                    MXX[i, j] <- MXX[j, i] <- MXX[i, i]
-                } else if (mrca == child_j) {
-                    MXX[i, j] <- MXX[j, i] <- MXX[j, j]
-                } else {
-                    MXX[i, j] <- MXX[j, i] <- depths_retree[mrca]
-                }
-            }
-        }
-    }
-
-    MXY <- matrix(0, n, setup$n_tips_retree)
-    for (i in seq_along(active_edges)) {
-        child_i <- retree$edge[active_edges[i], 2]
-
-        for (j in seq_len(setup$n_tips_retree)) {
-            mrca <- get_mrca(child_i, j)
-            if (mrca == child_i) {
-                MXY[i, j] <- x_depth[i]
-            } else {
-                MXY[i, j] <- depths_retree[mrca]
-            }
-        }
-    }
+    tip_indices <- seq_len(setup$n_tips_retree)
+    mrca_xy <- mrca_retree[active_children, tip_indices, drop = FALSE]
+    MXY <- matrix(
+        depths_retree[mrca_xy],
+        nrow = n,
+        ncol = setup$n_tips_retree
+    )
+    child_is_ancestor <- mrca_xy == matrix(
+        active_children,
+        nrow = n,
+        ncol = setup$n_tips_retree
+    )
+    x_depth_matrix <- matrix(
+        x_depth,
+        nrow = n,
+        ncol = setup$n_tips_retree
+    )
+    MXY[child_is_ancestor] <- x_depth_matrix[child_is_ancestor]
 
     mean_vec <- setup$trait[setup$reroot] +
         as.vector(MXY %*% setup$alpha_y)

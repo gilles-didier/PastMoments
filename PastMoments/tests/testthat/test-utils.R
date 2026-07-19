@@ -41,3 +41,21 @@ test_that("make_tips_contemporaneous validates tips and target time", {
     expect_error(make_tips_contemporaneous(tree, "a", target_time = 0.5),
                  "precedes the parent node")
 })
+
+
+test_that("MRCA matrix caches all pairwise ancestors", {
+    tree <- example_tree()
+    get_mrca <- PastMoments:::.get_mrca_function(tree)
+    mrca <- PastMoments:::.compute_mrca_matrix(tree)
+    n_nodes <- max(tree$edge)
+
+    expect_equal(dim(mrca), c(n_nodes, n_nodes))
+    expect_equal(diag(mrca), seq_len(n_nodes))
+    expect_equal(mrca, t(mrca))
+
+    for (i in seq_len(n_nodes)) {
+        for (j in seq_len(n_nodes)) {
+            expect_equal(mrca[i, j], get_mrca(i, j))
+        }
+    }
+})
