@@ -26,9 +26,10 @@ plot_empirical_moments_with_tree(
   bands = NULL, n_bands = 0L,
   band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
   tree_lwd = 1, trait_lwd = 1, trait_axis = TRUE,
+  trait_axis_label = "Trait value",
   legend_pos = "topright", cex.lab = 1.35, cex.axis = 1,
   cex.legend = 1, tree_fraction = NULL, tree_height = 1.2,
-  moment_height = 1, left_margin = 4.2, right_margin = 0.6, ...
+  moment_height = 1.1, left_margin = 4.2, right_margin = 0.6, ...
 )
 }
 \arguments{
@@ -36,7 +37,7 @@ plot_empirical_moments_with_tree(
   \item{tree}{The rooted phylogenetic tree used for reconstruction.}
   \item{trait}{Observed tip values.}
   \item{clades}{Clades to colour; by default, the clades stored in \code{x}.}
-  \item{colors, palette}{Clade colours or an HCL palette name.}
+  \item{colors, palette}{Clade colours or an HCL palette name. When no clade is specified, black is used by default.}
   \item{include_stem}{Whether to colour the stem ancestral to a focal crown group.}
   \item{other_edge_color, other_tip_color}{Colours outside focal clades.}
   \item{overlap_color, overlap_policy}{How overlapping clade memberships are displayed.}
@@ -56,7 +57,8 @@ plot_empirical_moments_with_tree(
   \item{bands, n_bands, band_color}{Optional alternating time bands.}
   \item{tree_lwd, trait_lwd}{Widths of tree edges and terminal trait bars.}
   \item{trait_axis}{Whether to draw the trait-value axis.}
-  \item{legend_pos}{Clade legend position.}
+  \item{trait_axis_label}{Label for the trait-value axis, or \code{NULL} for none.}
+  \item{legend_pos}{Clade legend position. The redundant \code{all} legend is omitted when no clade is specified.}
   \item{cex.lab, cex.axis, cex.legend}{Text scaling parameters.}
   \item{tree_fraction}{Optional fraction of figure height assigned to the tree row.}
   \item{tree_height, moment_height}{Relative layout heights when \code{tree_fraction} is \code{NULL}.}

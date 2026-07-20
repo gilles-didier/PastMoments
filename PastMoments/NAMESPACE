@@ -2,6 +2,7 @@
 S3method(plot,empirical_moment_reconstruction)
 export(make_clade_colors)
 export(make_tips_contemporaneous)
+export(prepare_tree_trait)
 export(plot_empirical_mean)
 export(plot_empirical_mean_with_empirical_sd)
 export(plot_empirical_variance)

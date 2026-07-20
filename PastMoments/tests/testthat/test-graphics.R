@@ -30,6 +30,29 @@ test_that("clade colours are named consistently", {
 })
 
 
+test_that("time-before-present axis uses round displayed values", {
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+    graphics::plot.new()
+    graphics::plot.window(xlim = c(0.13, 9.47), ylim = c(0, 1))
+
+    present_time <- 9.73
+    axis_info <- PastMoments:::.draw_time_axis(
+        c(0.13, 9.47),
+        time_scale = "before_present",
+        present_time = present_time
+    )
+    displayed_ticks <- as.numeric(axis_info$labels)
+
+    expect_equal(axis_info$at + displayed_ticks, rep(present_time, length(displayed_ticks)))
+    expect_true(all(displayed_ticks == round(displayed_ticks)))
+})
+
+
 test_that("common halo options apply to both moment panels", {
     tree <- example_tree()
     result <- reconstruct_empirical_moments(
@@ -79,4 +102,27 @@ test_that("common halo options apply to both moment panels", {
     expect_equal(with_tree$halo_style,
                  c(mean = "hatched", variance = "hatched"))
     expect_equal(with_tree$halo_alpha, c(mean = 0.25, variance = 0.25))
+    expect_equal(with_tree$layout_heights, c(1.2, 1.1, 1.1))
+    expect_equal(with_tree$trait_axis_label, "Trait value")
+    expect_equal(with_tree$colors, c(all = "black"))
+    expect_false(with_tree$clade_legend_pos)
+})
+
+
+test_that("trait axis label is validated", {
+    tree <- example_tree()
+    result <- reconstruct_empirical_moments(
+        tree,
+        example_trait(),
+        times = seq(0.25, 2, length.out = 8),
+        sigma2 = 1,
+        variance_probs = NULL
+    )
+
+    expect_error(
+        plot_empirical_moments_with_tree(
+            result, tree, example_trait(), trait_axis_label = c("a", "b")
+        ),
+        "trait_axis_label"
+    )
 })

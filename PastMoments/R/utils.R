@@ -391,6 +391,143 @@ make_tips_contemporaneous <- function(tree, tips, target_time = NULL,
 ## Input normalization
 ## =============================================================================
 
+#' Match a phylogenetic tree to trait data
+#'
+#' Extract one trait from a vector or two-dimensional table, remove tree tips
+#' without a finite value, and return the trait vector in the exact order of
+#' the pruned tree tips.
+#'
+#' @param tree A rooted phylogenetic tree of class `"phylo"` with branch
+#'   lengths.
+#' @param traits A trait vector, or a data frame, matrix, or two-dimensional
+#'   array containing taxa and trait values. A named vector is matched to tree
+#'   tips by name. An unnamed vector must have one value per tree tip and is
+#'   assumed to follow `tree$tip.label` order.
+#' @param trait_col Name or one-based index of the trait column. When
+#'   `taxa_col` is supplied, this refers to the table after removal of the taxa
+#'   column.
+#' @param taxa_col `NULL` to obtain taxa from row names, or the name or
+#'   one-based index of the column containing taxon labels.
+#'
+#' @return A list with `tree`, the pruned `"phylo"` object, and `trait`, a named
+#'   numeric vector ordered as `tree$tip.label`.
+#' @examples
+#' tree <- ape::read.tree(text = "((a:1,b:1):1,(c:1,d:1):1);")
+#' traits <- data.frame(taxon = c("d", "b", "a", "c"),
+#'                      size = c(4, NA, 1, 3))
+#' prepared <- prepare_tree_trait(
+#'     tree, traits, trait_col = "size", taxa_col = "taxon"
+#' )
+#' prepared$tree$tip.label
+#' prepared$trait
+#'
+#' @export
+prepare_tree_trait <- function(tree, traits, trait_col = 1L,
+                               taxa_col = NULL) {
+    .validate_tree(tree)
+
+    is_trait_vector <- is.atomic(traits) && is.null(dim(traits))
+    if (!is_trait_vector && !is.data.frame(traits) && !is.matrix(traits) &&
+        !(is.array(traits) && length(dim(traits)) == 2L)) {
+        stop(paste(
+            "traits must be a vector, data.frame, matrix, or",
+            "two-dimensional array."
+        ))
+    }
+
+    if (is_trait_vector) {
+        if (!is.null(taxa_col)) {
+            stop("taxa_col cannot be used when traits is a vector.")
+        }
+        taxa <- names(traits)
+        if (is.null(taxa)) {
+            if (length(traits) != length(tree$tip.label)) {
+                stop(
+                    "An unnamed traits vector has length ", length(traits),
+                    ", whereas the tree has ", length(tree$tip.label),
+                    " tips."
+                )
+            }
+            taxa <- tree$tip.label
+        }
+        traits_table <- data.frame(
+            trait = unname(traits),
+            stringsAsFactors = FALSE
+        )
+    } else {
+        traits_table <- as.data.frame(traits, stringsAsFactors = FALSE)
+    }
+
+    resolve_column <- function(column, table, name) {
+        if (is.character(column)) {
+            if (length(column) != 1L || is.na(column) || !nzchar(column)) {
+                stop(name, " must be one non-empty column name or index.")
+            }
+            matches <- which(names(table) == column)
+            if (length(matches) != 1L) {
+                stop(name, " must identify exactly one column in traits.")
+            }
+            return(matches)
+        }
+        if (is.numeric(column) && length(column) == 1L &&
+            is.finite(column) && column == as.integer(column)) {
+            column <- as.integer(column)
+            if (column >= 1L && column <= ncol(table)) {
+                return(column)
+            }
+        }
+        stop(name, " must be a valid column name or one-based index.")
+    }
+
+    if (is_trait_vector) {
+        # Taxa were obtained from vector names (or tree order) above.
+    } else if (is.null(taxa_col)) {
+        taxa <- rownames(traits_table)
+        if (is.null(taxa)) {
+            stop("taxa_col is NULL but traits has no row names.")
+        }
+    } else {
+        taxa_index <- resolve_column(taxa_col, traits_table, "taxa_col")
+        taxa <- traits_table[[taxa_index]]
+        traits_table <- traits_table[, -taxa_index, drop = FALSE]
+    }
+
+    taxa <- as.character(taxa)
+    if (anyNA(taxa) || any(!nzchar(taxa))) {
+        stop("Taxon labels must be non-missing and non-empty.")
+    }
+    if (anyDuplicated(taxa)) {
+        stop("Taxon labels must be unique.")
+    }
+
+    trait_index <- resolve_column(trait_col, traits_table, "trait_col")
+    raw_values <- traits_table[[trait_index]]
+    if (is.factor(raw_values)) {
+        raw_values <- as.character(raw_values)
+    }
+    values <- suppressWarnings(as.numeric(raw_values))
+    introduced_na <- is.na(values) & !is.na(raw_values)
+    if (any(introduced_na)) {
+        stop("trait_col contains values that cannot be converted to numeric.")
+    }
+    names(values) <- taxa
+
+    keep_taxa <- intersect(names(values)[is.finite(values)], tree$tip.label)
+    if (length(keep_taxa) < 2L) {
+        stop("Fewer than two tree taxa have a finite trait value.")
+    }
+
+    pruned_tree <- ape::drop.tip(
+        tree,
+        setdiff(tree$tip.label, keep_taxa)
+    )
+    trait <- values[pruned_tree$tip.label]
+    names(trait) <- pruned_tree$tip.label
+
+    list(tree = pruned_tree, trait = trait)
+}
+
+
 .align_trait_to_tree <- function(tree, trait, name = "trait") {
     # Return a numeric vector ordered as tree$tip.label.
     if (is.data.frame(trait) || is.matrix(trait)) {

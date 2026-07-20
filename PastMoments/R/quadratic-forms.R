@@ -68,16 +68,24 @@
     # For Q = X' P X:
     # Var(Q) = 2 tr(P C P C) + 4 mu' P C P mu.
     # Since P C P is symmetric, tr(P C P C) = tr((P C P)^2).
-    var_Q <- 2 * sum(CPC^2) +
-        4 * as.numeric(crossprod(Pmu, CPC %*% Pmu))
+    mean_covariance_term <- 4 * as.numeric(crossprod(Pmu, CPC %*% Pmu))
+    var_Q <- 2 * sum(CPC^2) + mean_covariance_term
     variance <- var_Q / (n - 1)^2
 
-    scale <- max(1, sum(Pmu^2), sum(abs(diag(CPC))))
-    tol <- 1e-10 * scale
-    if (is.finite(expectation) && expectation < 0 && expectation > -tol) {
+    expectation_scale <- max(1, sum(Pmu^2), sum(abs(diag(CPC))))
+    expectation_tol <- 1e-10 * expectation_scale
+    variance_scale <- max(
+        1,
+        sum(CPC^2),
+        sum(Pmu^2)^2,
+        abs(mean_covariance_term)
+    ) / (n - 1)^2
+    variance_tol <- 1e-10 * variance_scale
+    if (is.finite(expectation) && expectation < 0 &&
+        expectation > -expectation_tol) {
         expectation <- 0
     }
-    if (is.finite(variance) && variance < 0 && variance > -tol^2) {
+    if (is.finite(variance) && variance < 0 && variance > -variance_tol) {
         variance <- 0
     }
 
@@ -126,7 +134,8 @@
     ec <- eigen(C0, symmetric = TRUE)
     tol_C <- tol * max(1, max(abs(ec$values)))
 
-    if (min(ec$values) < -tol_C) {
+    warning_tol_C <- 100 * tol_C
+    if (min(ec$values) < -warning_tol_C) {
         warning(sprintf(
             "Conditional covariance has a substantially negative eigenvalue: %g",
             min(ec$values)

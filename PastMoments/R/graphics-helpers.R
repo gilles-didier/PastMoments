@@ -341,10 +341,10 @@ make_clade_colors <- function(clades, colors = NULL,
                             present_time = NULL, side = 1L, n = 6L,
                             digits = 4L, ...) {
     time_scale <- match.arg(time_scale)
-    at <- pretty(xlim, n = n)
-    at <- at[at >= xlim[1L] & at <= xlim[2L]]
 
     if (time_scale == "from_root") {
+        at <- pretty(xlim, n = n)
+        at <- at[at >= xlim[1L] & at <= xlim[2L]]
         labels <- format(round(at, digits), trim = TRUE)
     } else {
         if (is.null(present_time)) {
@@ -354,7 +354,17 @@ make_clade_colors <- function(clades, colors = NULL,
             !is.finite(present_time)) {
             stop("present_time must be a finite scalar.")
         }
-        labels <- format(round(present_time - at, digits), trim = TRUE)
+
+        displayed_range <- sort(present_time - xlim)
+        displayed_ticks <- pretty(displayed_range, n = n)
+        displayed_ticks <- displayed_ticks[
+            displayed_ticks >= displayed_range[1L] &
+                displayed_ticks <= displayed_range[2L]
+        ]
+        at <- present_time - displayed_ticks
+        tick_order <- order(at)
+        at <- at[tick_order]
+        labels <- format(round(displayed_ticks[tick_order], digits), trim = TRUE)
     }
 
     graphics::axis(side = side, at = at, labels = labels, ...)

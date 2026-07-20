@@ -51,3 +51,30 @@ test_that("combined Brownian interface agrees with separate interfaces", {
         ignore_attr = TRUE
     )
 })
+
+
+test_that("negligible negative covariance residuals are treated as zero", {
+    mu <- c(-1, 1)
+    tiny_negative <- -1e-14 * diag(2)
+
+    expect_warning(
+        moments <- PastMoments:::.empvar_moments(mu, tiny_negative, sigma2 = 1),
+        NA
+    )
+    expect_equal(unname(moments["variance"]), 0)
+    expect_warning(
+        PastMoments:::.empvar_decomposition(
+            mu, diag(c(-2e-12, 1)), tol = 1e-12
+        ),
+        NA
+    )
+
+    expect_warning(
+        PastMoments:::.empvar_moments(mu, -0.01 * diag(2), sigma2 = 1),
+        "Invalid Var"
+    )
+    expect_warning(
+        PastMoments:::.empvar_decomposition(mu, diag(c(-0.01, 1))),
+        "negative eigenvalue"
+    )
+})

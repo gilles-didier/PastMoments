@@ -59,3 +59,78 @@ test_that("MRCA matrix caches all pairwise ancestors", {
         }
     }
 })
+
+
+test_that("prepare_tree_trait extracts, prunes, and aligns trait values", {
+    tree <- example_tree()
+    traits <- data.frame(
+        taxon = c("d", "outside", "b", "a", "c"),
+        mass = c(4, 10, NA, 1, 3),
+        length = 5:1
+    )
+
+    prepared <- prepare_tree_trait(
+        tree,
+        traits,
+        trait_col = "mass",
+        taxa_col = "taxon"
+    )
+
+    expect_s3_class(prepared$tree, "phylo")
+    expect_setequal(prepared$tree$tip.label, c("a", "c", "d"))
+    expect_equal(names(prepared$trait), prepared$tree$tip.label)
+    expect_equal(unname(prepared$trait),
+                 traits$mass[match(prepared$tree$tip.label, traits$taxon)])
+})
+
+
+test_that("prepare_tree_trait supports row names and validates columns", {
+    tree <- example_tree()
+    traits <- data.frame(mass = c(4, 2, 1, 3))
+    rownames(traits) <- c("d", "b", "a", "c")
+
+    prepared <- prepare_tree_trait(tree, traits)
+    expect_equal(prepared$trait, c(a = 1, b = 2, c = 3, d = 4))
+
+    expect_error(prepare_tree_trait(tree, traits, trait_col = "missing"),
+                 "exactly one column")
+    expect_error(
+        prepare_tree_trait(
+            tree,
+            data.frame(taxon = c("a", "a"), mass = c(1, 2)),
+            taxa_col = "taxon"
+        ),
+        "unique"
+    )
+    expect_error(
+        prepare_tree_trait(
+            tree,
+            data.frame(taxon = c("a", "b"), mass = c("one", "two")),
+            taxa_col = "taxon"
+        ),
+        "converted to numeric"
+    )
+})
+
+
+test_that("prepare_tree_trait supports named and unnamed vectors", {
+    tree <- example_tree()
+
+    named <- c(d = 4, outside = 10, b = NA, a = 1, c = 3)
+    prepared <- prepare_tree_trait(tree, named)
+    expect_setequal(prepared$tree$tip.label, c("a", "c", "d"))
+    expect_equal(prepared$trait, named[prepared$tree$tip.label])
+
+    unnamed <- c(1, 2, 3, 4)
+    prepared <- prepare_tree_trait(tree, unnamed)
+    expect_equal(prepared$trait, setNames(unnamed, tree$tip.label))
+
+    expect_error(
+        prepare_tree_trait(tree, unnamed[-1]),
+        "whereas the tree has 4 tips"
+    )
+    expect_error(
+        prepare_tree_trait(tree, named, taxa_col = 1),
+        "cannot be used"
+    )
+})

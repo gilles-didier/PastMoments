@@ -9,7 +9,8 @@
 #'
 #' @param x A reconstruction object containing `empirical_mean`.
 #' @param clades Optional clade names to display.
-#' @param colors,palette Clade colours or an HCL palette name.
+#' @param colors,palette Clade colours or an HCL palette name. When no clade is
+#'   specified, black is used by default.
 #' @param interval How to draw an available conditional quantile interval.
 #' @param interval_probs Two available probabilities delimiting the interval.
 #' @param interval_alpha Transparency of a filled interval.
@@ -405,7 +406,8 @@ plot_empirical_mean_with_empirical_sd <- function(
 #' @param present_time Present time used for the reverse time scale.
 #' @param draw_x_axis Whether to draw the horizontal axis.
 #' @param bands,n_bands,band_color Optional alternating time bands.
-#' @param legend_pos Clade legend position, or `FALSE`.
+#' @param legend_pos Clade legend position, or `FALSE`. The redundant `all`
+#'   legend is omitted when no clade is specified.
 #' @param summary_legend Whether to display a legend for expectation and median.
 #' @param summary_legend_pos Position of the summary legend.
 #' @param expectation_lwd Width of the expectation curve.
@@ -630,7 +632,7 @@ plot_empirical_moments <- function(
 
     graphics::layout(matrix(c(1, 2), ncol = 1L), heights = panel_heights)
 
-    graphics::par(mar = c(0.4, 4.2, 1.0, 0.8))
+    graphics::par(mar = c(0, 4.2, 1.0, 0.8))
     mean_info <- plot_empirical_mean(
         x,
         clades = clades,
@@ -661,7 +663,7 @@ plot_empirical_moments <- function(
         ...
     )
 
-    graphics::par(mar = c(4.2, 4.2, 0.3, 0.8))
+    graphics::par(mar = c(4.2, 4.2, 0, 0.8))
     variance_info <- plot_empirical_variance(
         x,
         clades = clades,
@@ -956,6 +958,7 @@ plot_empirical_moments <- function(
 #' @param bands,n_bands,band_color Optional alternating time bands.
 #' @param tree_lwd,trait_lwd Widths of tree edges and terminal trait bars.
 #' @param trait_axis Whether to draw the trait-value axis.
+#' @param trait_axis_label Label for the trait-value axis, or `NULL` for none.
 #' @param legend_pos Clade legend position, or `FALSE`.
 #' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
 #' @param tree_fraction Optional fraction of figure height assigned to the tree.
@@ -1009,13 +1012,14 @@ plot_empirical_moments_with_tree <- function(
     tree_lwd = 1,
     trait_lwd = 1,
     trait_axis = TRUE,
+    trait_axis_label = "Trait value",
     legend_pos = "topright",
     cex.lab = 1.35,
     cex.axis = 1.0,
     cex.legend = 1.0,
     tree_fraction = NULL,
     tree_height = 1.2,
-    moment_height = 1,
+    moment_height = 1.1,
     left_margin = 4.2,
     right_margin = 0.6,
     ...
@@ -1075,6 +1079,11 @@ plot_empirical_moments_with_tree <- function(
         is.na(show_variance_panel)) {
         stop("show_variance_panel must be TRUE or FALSE.")
     }
+    if (!is.null(trait_axis_label) &&
+        (!is.character(trait_axis_label) || length(trait_axis_label) != 1L ||
+         is.na(trait_axis_label))) {
+        stop("trait_axis_label must be NULL or a single non-missing character string.")
+    }
 
     quantities <- unique(as.character(x$quantity))
     has_mean <- "empirical_mean" %in% quantities
@@ -1118,7 +1127,14 @@ plot_empirical_moments_with_tree <- function(
     }
 
     clade_names <- names(clades)
-    cols <- make_clade_colors(clade_names, colors = colors, palette = palette)
+    implicit_all <- identical(clade_names, "all") &&
+        setequal(clades[[1L]], tree$tip.label)
+    if (implicit_all && is.null(colors)) {
+        cols <- stats::setNames("black", "all")
+    } else {
+        cols <- make_clade_colors(clade_names, colors = colors, palette = palette)
+    }
+    clade_legend_pos <- if (implicit_all) FALSE else legend_pos
 
     xlim <- .resolve_time_window(x$time, time_start = time_start, xlim = xlim)
     if (is.null(present_time)) {
@@ -1174,8 +1190,14 @@ plot_empirical_moments_with_tree <- function(
     )
 
     ## --- Tree panel -------------------------------------------------------
+    trait_label_margin <- if (isTRUE(trait_axis) && !is.null(trait_axis_label)) {
+        2.4
+    } else {
+        NULL
+    }
     graphics::par(
-        mar = c(0.2, left_margin, 0.8, right_margin),
+        mar = c(if (is.null(trait_label_margin)) 0 else trait_label_margin,
+                left_margin, 0.8, right_margin),
         xaxs = "i", yaxs = "i"
     )
 
@@ -1200,7 +1222,11 @@ plot_empirical_moments_with_tree <- function(
     }
 
     ## --- Terminal trait bars ---------------------------------------------
-    graphics::par(mar = c(0.2, 0.2, 0.8, 1.0), xaxs = "i", yaxs = "i")
+    graphics::par(
+        mar = c(if (is.null(trait_label_margin)) 0.2 else trait_label_margin,
+                0.2, 0.8, 1.0),
+        xaxs = "i", yaxs = "i"
+    )
 
     trait_ordered <- trait[cw$tip.label]
     xr <- range(trait_ordered, na.rm = TRUE)
@@ -1230,6 +1256,10 @@ plot_empirical_moments_with_tree <- function(
     graphics::abline(v = baseline, col = "grey60", lwd = 0.6)
     if (isTRUE(trait_axis)) {
         graphics::axis(1, cex.axis = 0.8, mgp = c(1, 0.3, 0))
+        if (!is.null(trait_axis_label)) {
+            graphics::mtext(trait_axis_label, side = 1, line = 1.35,
+                            cex = cex.axis)
+        }
     }
 
     ## --- Moment panels ----------------------------------------------------
@@ -1240,7 +1270,7 @@ plot_empirical_moments_with_tree <- function(
         panel_index <- panel_index + 1L
         is_last <- panel_index == n_moment_panels
         graphics::par(
-            mar = c(if (is_last) 4.2 else 0.4, left_margin, 0.3, right_margin)
+            mar = c(if (is_last) 4.2 else 0., left_margin, 0., right_margin)
         )
 
         if (mean_display == "empirical_sd") {
@@ -1266,7 +1296,7 @@ plot_empirical_moments_with_tree <- function(
                 draw_x_axis = is_last,
                 bands = bands,
                 band_color = band_color,
-                legend_pos = legend_pos,
+                legend_pos = clade_legend_pos,
                 cex.lab = cex.lab,
                 cex.axis = cex.axis,
                 cex.legend = cex.legend,
@@ -1296,7 +1326,7 @@ plot_empirical_moments_with_tree <- function(
                 draw_x_axis = is_last,
                 bands = bands,
                 band_color = band_color,
-                legend_pos = legend_pos,
+                legend_pos = clade_legend_pos,
                 cex.lab = cex.lab,
                 cex.axis = cex.axis,
                 cex.legend = cex.legend,
@@ -1309,7 +1339,7 @@ plot_empirical_moments_with_tree <- function(
         panel_index <- panel_index + 1L
         is_last <- panel_index == n_moment_panels
         graphics::par(
-            mar = c(if (is_last) 4.2 else 0.4, left_margin, 0.3, right_margin)
+            mar = c(if (is_last) 4.2 else 0., left_margin, 0., right_margin)
         )
 
         variance_info <- plot_empirical_variance(
@@ -1336,7 +1366,7 @@ plot_empirical_moments_with_tree <- function(
             draw_x_axis = is_last,
             bands = bands,
             band_color = band_color,
-            legend_pos = if (has_mean) FALSE else legend_pos,
+            legend_pos = if (has_mean) FALSE else clade_legend_pos,
             summary_legend = show_variance_median,
             cex.lab = cex.lab,
             cex.axis = cex.axis,
@@ -1352,6 +1382,8 @@ plot_empirical_moments_with_tree <- function(
         tip_y = tip_y,
         xlim = xlim,
         tree_ylim = tree_ylim,
+        trait_axis_label = trait_axis_label,
+        clade_legend_pos = clade_legend_pos,
         layout_heights = layout_heights,
         tree_fraction = if (is.null(tree_fraction)) {
             layout_heights[1L] / sum(layout_heights)
