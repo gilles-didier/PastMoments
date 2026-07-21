@@ -63,8 +63,26 @@ reconstruct_empirical_mean <- function(
 #' Reconstruct the conditional distribution of the empirical variance
 #'
 #' The expectation and variance of the empirical variance are analytic and are
-#' always returned. Quantiles are computed only when probs is not NULL, because
-#' they require numerical inversion of a Gaussian quadratic-form distribution.
+#' always returned. The expected empirical standard deviation is computed as a
+#' fractional moment of the same positive Gaussian quadratic form. Internally,
+#' `Q = (n - 1) V` is represented as
+#' `c + sum(lambda[j] * (Z[j] + b[j])^2)`. If `L` is its Laplace transform,
+#' the implementation uses
+#' `E[sqrt(Q)] = integral(t^(-1/2) * {-L'(t)}, 0, Inf) / sqrt(pi)` and
+#' deterministic one-dimensional adaptive integration. Quantiles are computed
+#' only when probs is not NULL, because they require numerical inversion of a
+#' Gaussian quadratic-form distribution.
+#'
+#' If `V` is the empirical variance, `expected_sd` is `E[sqrt(V) | data]`,
+#' whereas `sqrt_expected_variance` is `sqrt(E[V | data])`. Concavity of the
+#' square-root function gives
+#' `expected_sd <= sqrt_expected_variance` by Jensen's inequality. Their
+#' difference is the Jensen effect; the latter quantity must not be called the
+#' expected standard deviation.
+#'
+#' @references Cressie, N. and Borkent, M. (1986). The moment generating
+#'   function has its moments. *Journal of Statistical Planning and Inference*,
+#'   13, 337--344. Proposition 5.
 #'
 #' @param tree A rooted phylogenetic tree of class "phylo" with branch lengths.
 #' @param trait Numeric tip values, preferably named by tree$tip.label.
@@ -83,8 +101,10 @@ reconstruct_empirical_mean <- function(
 #' @param eigen_tol Relative eigenvalue tolerance in the quadratic decomposition.
 #'
 #' @return A data.frame with the same common columns as
-#'   reconstruct_empirical_mean(). Quantile columns are present only when probs
-#'   is supplied.
+#'   reconstruct_empirical_mean(), plus `expected_variance`,
+#'   `sqrt_expected_variance`, `expected_sd`, `jensen_ratio`, and `jensen_gap`.
+#'   The ratio is defined as 1 when the empirical variance is identically zero.
+#'   Quantile columns are present only when probs is supplied.
 #' @rdname reconstruct_empirical_moments
 #' @export
 reconstruct_empirical_variance <- function(

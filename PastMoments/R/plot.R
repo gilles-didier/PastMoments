@@ -112,14 +112,22 @@ plot_empirical_mean <- function(
 
 #' Plot the empirical mean with expected empirical spread
 #'
-#' The envelope is the conditional empirical-mean expectation plus or minus
-#' the square root of the conditional expected empirical variance. It describes
-#' among-lineage dispersion and is not an interval for the empirical mean.
+#' The envelope is the conditional empirical-mean expectation plus or minus a
+#' selected measure of expected empirical spread among lineages. It is not an
+#' uncertainty interval for the empirical mean. The historical default is the
+#' root expected empirical variance, `sqrt(E[V | data])`; `spread =
+#' "expected_sd"` instead uses the expected empirical standard deviation,
+#' `E[sqrt(V) | data]`. Jensen's inequality implies that the latter cannot be
+#' larger than the former.
 #'
 #' @param x A reconstruction object containing both empirical quantities.
 #' @param clades Optional clade names to display.
 #' @param colors,palette Clade colours or an HCL palette name.
 #' @param envelope How to draw the empirical-spread envelope.
+#' @param spread Quantity used as the empirical spread around the expected
+#'   empirical mean. `"sqrt_expected_variance"` preserves the historical
+#'   root expected empirical variance, `"expected_sd"` uses the expected
+#'   empirical standard deviation, and `"none"` suppresses the envelope.
 #' @param envelope_alpha Transparency of a filled envelope.
 #' @param halo_style Whether the filled envelope is solid or hatched.
 #' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
@@ -134,6 +142,10 @@ plot_empirical_mean <- function(
 #' @param draw_x_axis Whether to draw the horizontal axis.
 #' @param bands,n_bands,band_color Optional alternating time bands.
 #' @param legend_pos Legend position, or `FALSE`.
+#' @param spread_legend Whether to identify the empirical-spread envelope in a
+#'   separate legend. This legend explicitly distinguishes empirical spread
+#'   among lineages from uncertainty about the empirical mean.
+#' @param spread_legend_pos Position of the empirical-spread legend.
 #' @param expectation_lwd Width of the expectation curve.
 #' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
 #' @param ylim_expand Relative expansion of an automatically computed y range.
@@ -147,6 +159,7 @@ plot_empirical_mean_with_empirical_sd <- function(
     colors = NULL,
     palette = "Dark 3",
     envelope = c("ribbon", "lines", "both", "none"),
+    spread = c("sqrt_expected_variance", "expected_sd", "none"),
     envelope_alpha = 0.14,
     halo_style = c("hatched", "solid"),
     hatch_density = 18,
@@ -170,6 +183,8 @@ plot_empirical_mean_with_empirical_sd <- function(
     n_bands = 0L,
     band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
     legend_pos = "topright",
+    spread_legend = FALSE,
+    spread_legend_pos = "topleft",
     expectation_lwd = 2,
     cex.lab = 1.35,
     cex.axis = 1.0,
@@ -179,6 +194,7 @@ plot_empirical_mean_with_empirical_sd <- function(
 ) {
     .validate_reconstruction_plot_data(x)
     envelope <- match.arg(envelope)
+    spread <- match.arg(spread)
     halo_style <- match.arg(halo_style)
     time_scale <- match.arg(time_scale)
     if (!is.logical(hatched_outline) || length(hatched_outline) != 1L || is.na(hatched_outline)) {
@@ -207,8 +223,11 @@ plot_empirical_mean_with_empirical_sd <- function(
     names(mean_part)[names(mean_part) == "n_lineages"] <- "n_lineages_mean"
     names(mean_part)[names(mean_part) == "expectation"] <- "mean_expectation"
 
-    var_part <- d_var[, c("time", "clade", "n_lineages", "expectation"),
-                      drop = FALSE]
+    var_columns <- c("time", "clade", "n_lineages", "expectation")
+    if ("expected_sd" %in% names(d_var)) {
+        var_columns <- c(var_columns, "expected_sd")
+    }
+    var_part <- d_var[, var_columns, drop = FALSE]
     names(var_part)[names(var_part) == "n_lineages"] <- "n_lineages_variance"
     names(var_part)[names(var_part) == "expectation"] <- "empirical_variance_expectation"
 
@@ -245,13 +264,29 @@ plot_empirical_mean_with_empirical_sd <- function(
     small_negative <- is.finite(v) & v < 0 & !substantially_negative
     v[small_negative] <- 0
 
-    d$empirical_sd <- ifelse(
+    d$sqrt_expected_variance <- ifelse(
         is.finite(v) & v >= 0,
         sqrt(v),
         NA_real_
     )
-    d$lower <- d$mean_expectation - d$empirical_sd
-    d$upper <- d$mean_expectation + d$empirical_sd
+    # Retain the old merged-data field for backward compatibility.  Its value
+    # has always been sqrt(E[V]), not E[sqrt(V)].
+    d$empirical_sd <- d$sqrt_expected_variance
+    if (spread == "expected_sd" && !"expected_sd" %in% names(d)) {
+        stop(
+            "spread = 'expected_sd' requires a reconstruction containing ",
+            "the expected_sd column. Recompute the reconstruction with the ",
+            "current version of PastMoments."
+        )
+    }
+    d$spread <- switch(
+        spread,
+        sqrt_expected_variance = d$sqrt_expected_variance,
+        expected_sd = d$expected_sd,
+        none = 0
+    )
+    d$lower <- d$mean_expectation - d$spread
+    d$upper <- d$mean_expectation + d$spread
     d$clade <- factor(d$clade, levels = clade_names)
     d <- d[order(d$clade, d$time), , drop = FALSE]
     d$clade <- as.character(d$clade)
@@ -264,7 +299,7 @@ plot_empirical_mean_with_empirical_sd <- function(
 
     if (is.null(ylim)) {
         values <- d$mean_expectation
-        if (envelope != "none") {
+        if (envelope != "none" && spread != "none") {
             values <- c(values, d$lower, d$upper)
         }
         values <- values[is.finite(values)]
@@ -310,7 +345,7 @@ plot_empirical_mean_with_empirical_sd <- function(
         dc <- dc[order(dc$time), , drop = FALSE]
         col <- unname(cols[[nm]])
 
-        if (envelope %in% c("ribbon", "both")) {
+        if (spread != "none" && envelope %in% c("ribbon", "both")) {
             .plot_finite_runs(
                 dc$time, dc$lower, dc$upper,
                 color = grDevices::adjustcolor(col, alpha.f = envelope_alpha),
@@ -333,7 +368,7 @@ plot_empirical_mean_with_empirical_sd <- function(
                 )
             }
         }
-        if (envelope %in% c("lines", "both")) {
+        if (spread != "none" && envelope %in% c("lines", "both")) {
             graphics::lines(
                 dc$time, dc$lower,
                 col = grDevices::adjustcolor(col, alpha.f = 0.70),
@@ -374,11 +409,45 @@ plot_empirical_mean_with_empirical_sd <- function(
         )
     }
 
+    if (spread != "none" && envelope != "none" && isTRUE(spread_legend) &&
+        !is.null(spread_legend_pos) &&
+        !identical(spread_legend_pos, FALSE)) {
+        spread_label <- switch(
+            spread,
+            expected_sd = paste0(
+                "Expected empirical SD among lineages (not mean uncertainty)"
+            ),
+            sqrt_expected_variance = paste0(
+                "Root expected empirical variance among lineages ",
+                "(not mean uncertainty)"
+            )
+        )
+        graphics::legend(
+            spread_legend_pos,
+            legend = spread_label,
+            fill = grDevices::adjustcolor("grey40", alpha.f = envelope_alpha),
+            border = NA,
+            bty = "n",
+            cex = cex.legend
+        )
+    }
+
     invisible(list(
         colors = cols,
         xlim = xlim,
         ylim = ylim,
         bands = bands,
+        spread = spread,
+        spread_label = if (spread == "none") {
+            NULL
+        } else if (spread == "expected_sd") {
+            "Expected empirical SD among lineages (not mean uncertainty)"
+        } else {
+            paste0(
+                "Root expected empirical variance among lineages ",
+                "(not mean uncertainty)"
+            )
+        },
         data = d
     ))
 }
@@ -937,6 +1006,11 @@ plot_empirical_moments <- function(
 #' @param overlap_color,overlap_policy Display of overlapping memberships.
 #' @param mean_display Whether the mean panel shows conditional quantiles or
 #'   expected empirical spread.
+#' @param mean_spread Which empirical-spread quantity to use when
+#'   `mean_display = "empirical_sd"`. The historical default is
+#'   `"sqrt_expected_variance"`.
+#' @param mean_spread_legend Whether to add an explicit legend identifying the
+#'   spread as variation among lineages rather than uncertainty about the mean.
 #' @param show_variance_panel Whether to include the variance panel.
 #' @param mean_interval,variance_interval Interval display modes.
 #' @param mean_interval_probs,variance_interval_probs Requested interval
@@ -981,6 +1055,8 @@ plot_empirical_moments_with_tree <- function(
     overlap_color = "black",
     overlap_policy = c("mixed", "first", "last"),
     mean_display = c("conditional_quantiles", "empirical_sd"),
+    mean_spread = c("sqrt_expected_variance", "expected_sd", "none"),
+    mean_spread_legend = FALSE,
     show_variance_panel = TRUE,
     mean_interval = c("ribbon", "lines", "both", "none"),
     variance_interval = c("ribbon", "lines", "both", "none"),
@@ -1041,6 +1117,7 @@ plot_empirical_moments_with_tree <- function(
 
     overlap_policy <- match.arg(overlap_policy)
     mean_display <- match.arg(mean_display)
+    mean_spread <- match.arg(mean_spread)
     time_scale <- match.arg(time_scale)
     mean_interval <- match.arg(mean_interval)
     variance_interval <- match.arg(variance_interval)
@@ -1279,6 +1356,8 @@ plot_empirical_moments_with_tree <- function(
                 clades = clade_names,
                 colors = cols,
                 envelope = mean_interval,
+                spread = mean_spread,
+                spread_legend = mean_spread_legend,
                 envelope_alpha = mean_halo_alpha,
                 halo_style = mean_halo_style,
                 hatch_density = hatch_density,

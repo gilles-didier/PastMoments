@@ -21,6 +21,14 @@ test_that("Brownian reconstruction recovers empirical moments at the tips", {
     expect_equal(mean_row$variance, 0, tolerance = 1e-8)
     expect_equal(variance_row$expectation, stats::var(trait), tolerance = 1e-8)
     expect_equal(variance_row$variance, 0, tolerance = 1e-8)
+    expect_equal(variance_row$expected_variance, stats::var(trait),
+                 tolerance = 1e-8)
+    expect_equal(variance_row$sqrt_expected_variance, sqrt(stats::var(trait)),
+                 tolerance = 1e-8)
+    expect_equal(variance_row$expected_sd, sqrt(stats::var(trait)),
+                 tolerance = 1e-8)
+    expect_equal(variance_row$jensen_ratio, 1, tolerance = 1e-8)
+    expect_equal(variance_row$jensen_gap, 0, tolerance = 1e-8)
 })
 
 

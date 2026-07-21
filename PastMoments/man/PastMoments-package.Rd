@@ -4,8 +4,9 @@
 \docType{package}
 \title{Reconstruction of Empirical Trait Moments through Phylogenetic Time}
 \description{
-\pkg{PastMoments} reconstructs conditional empirical means and variances of
-continuous traits along rooted phylogenetic trees under Brownian models.
+\pkg{PastMoments} reconstructs conditional empirical means, variances, and
+expected empirical standard deviations of continuous traits along rooted
+phylogenetic trees under Brownian models.
 }
 \details{
 The package provides clade-specific reconstructions, analytic expectations and

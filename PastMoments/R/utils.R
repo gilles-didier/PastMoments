@@ -12,8 +12,10 @@
 # lineages has been computed.
 #
 # For the empirical variance, its expectation and variance are available from
-# analytic quadratic-form formulas. Quantiles are optional because they require
-# numerical inversion of a non-central Gaussian quadratic-form distribution.
+# analytic quadratic-form formulas. Its expected square root is evaluated by a
+# deterministic fractional-moment integral. Quantiles are optional because they
+# require numerical inversion of a non-central Gaussian quadratic-form
+# distribution.
 #
 # Time is measured from the original root of the supplied tree. The root itself
 # (time 0) is excluded from the default grid because the current edge-based

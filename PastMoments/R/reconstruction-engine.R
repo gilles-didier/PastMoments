@@ -96,10 +96,16 @@
     }
 
     empvar_expectation <- empvar_variance <- NULL
+    empvar_expected_sd <- empvar_sqrt_expectation <- NULL
+    empvar_jensen_ratio <- empvar_jensen_gap <- NULL
     empvar_quantiles <- NULL
     if (compute_variance) {
         empvar_expectation <- matrix(NA_real_, nT, nC)
         empvar_variance <- matrix(NA_real_, nT, nC)
+        empvar_expected_sd <- matrix(NA_real_, nT, nC)
+        empvar_sqrt_expectation <- matrix(NA_real_, nT, nC)
+        empvar_jensen_ratio <- matrix(NA_real_, nT, nC)
+        empvar_jensen_gap <- matrix(NA_real_, nT, nC)
         empvar_quantiles <- array(
             NA_real_, dim = c(nT, nC, length(variance_probs))
         )
@@ -157,16 +163,31 @@
             }
 
             if (compute_variance) {
-                sv <- .summarize_empirical_variance(
-                    mu_sub,
-                    C0_sub,
-                    setup$sigma2,
-                    variance_probs,
-                    quantile_method,
-                    tol = eigen_tol
+                sv <- tryCatch(
+                    .summarize_empirical_variance(
+                        mu_sub,
+                        C0_sub,
+                        setup$sigma2,
+                        variance_probs,
+                        quantile_method,
+                        tol = eigen_tol
+                    ),
+                    error = function(e) {
+                        stop(
+                            sprintf(
+                                "Empirical-variance summary failed at time %g for clade '%s': %s",
+                                time, clade_names[[j]], conditionMessage(e)
+                            ),
+                            call. = FALSE
+                        )
+                    }
                 )
                 empvar_expectation[k, j] <- sv$expectation
                 empvar_variance[k, j] <- sv$variance
+                empvar_expected_sd[k, j] <- sv$expected_sd
+                empvar_sqrt_expectation[k, j] <- sv$sqrt_expected_variance
+                empvar_jensen_ratio[k, j] <- sv$jensen_ratio
+                empvar_jensen_gap[k, j] <- sv$jensen_gap
                 if (length(variance_probs) > 0L) {
                     empvar_quantiles[k, j, ] <- sv$quantiles
                 }
@@ -204,6 +225,13 @@
             quantiles = empvar_quantiles,
             probs = variance_probs
         )
+        result$variance$expected_variance <- result$variance$expectation
+        result$variance$sqrt_expected_variance <- as.vector(
+            empvar_sqrt_expectation
+        )
+        result$variance$expected_sd <- as.vector(empvar_expected_sd)
+        result$variance$jensen_ratio <- as.vector(empvar_jensen_ratio)
+        result$variance$jensen_gap <- as.vector(empvar_jensen_gap)
     }
 
     result$model <- "Brownian"

@@ -126,3 +126,65 @@ test_that("trait axis label is validated", {
         "trait_axis_label"
     )
 })
+
+
+test_that("empirical-spread plotting choices are explicit and compatible", {
+    tree <- example_tree()
+    result <- reconstruct_empirical_moments(
+        tree,
+        example_trait(),
+        times = seq(0.25, 2, length.out = 8),
+        sigma2 = 1,
+        variance_probs = NULL
+    )
+
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+
+    historical <- plot_empirical_mean_with_empirical_sd(
+        result, envelope = "none", legend_pos = FALSE
+    )
+    expect_identical(historical$spread, "sqrt_expected_variance")
+    expect_equal(
+        historical$data$spread,
+        historical$data$sqrt_expected_variance
+    )
+
+    expected <- plot_empirical_mean_with_empirical_sd(
+        result,
+        spread = "expected_sd",
+        envelope = "none",
+        legend_pos = FALSE
+    )
+    expect_equal(expected$data$spread, expected$data$expected_sd)
+    expect_true(all(
+        expected$data$spread <=
+            expected$data$sqrt_expected_variance + 1e-10,
+        na.rm = TRUE
+    ))
+
+    suppressed <- plot_empirical_mean_with_empirical_sd(
+        result,
+        spread = "none",
+        envelope = "ribbon",
+        legend_pos = FALSE
+    )
+    expect_identical(suppressed$spread, "none")
+    expect_equal(suppressed$data$lower, suppressed$data$mean_expectation)
+    expect_equal(suppressed$data$upper, suppressed$data$mean_expectation)
+
+    with_tree <- plot_empirical_moments_with_tree(
+        result,
+        tree,
+        example_trait(),
+        mean_display = "empirical_sd",
+        mean_spread = "expected_sd",
+        mean_interval = "none",
+        variance_interval = "none"
+    )
+    expect_identical(with_tree$mean$spread, "expected_sd")
+})

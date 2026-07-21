@@ -124,7 +124,8 @@
             n = n,
             lambda = numeric(0),
             eta = numeric(0),
-            shift = 0
+            shift = 0,
+            tol = tol
         ))
     }
 
@@ -148,7 +149,8 @@
             n = n,
             lambda = numeric(0),
             eta = numeric(0),
-            shift = sum(Pmu^2)
+            shift = sum(Pmu^2),
+            tol = tol
         ))
     }
 
@@ -171,7 +173,8 @@
             n = n,
             lambda = numeric(0),
             eta = numeric(0),
-            shift = sum(Pmu^2)
+            shift = sum(Pmu^2),
+            tol = tol
         ))
     }
 
@@ -195,7 +198,136 @@
         shift <- max(0, shift)
     }
 
-    list(n = n, lambda = lambda, eta = eta, shift = shift)
+    list(n = n, lambda = lambda, eta = eta, shift = shift, tol = tol)
+}
+
+
+## =============================================================================
+## Empirical standard deviation: fractional moment
+## =============================================================================
+
+.empvar_expected_sd <- function(decomposition, sigma2,
+                                rel.tol = 1e-8, abs.tol = 1e-10,
+                                subdivisions = 200L) {
+    n <- decomposition$n
+    lambda <- decomposition$lambda
+    eta <- decomposition$eta
+    shift <- decomposition$shift
+
+    if (n <= 1L) {
+        return(0)
+    }
+
+    # The internal convention is Q = (n - 1) S^2:
+    #
+    #   Q = shift + sum_i lambda_i (eta_i + sqrt(sigma2) Z_i)^2.
+    #
+    # Clamp only negative eigenvalues within the decomposition's spectral
+    # tolerance.  Substantially negative values indicate an invalid quadratic
+    # form and must not silently disappear from the fractional moment.
+    spectral_tol <- decomposition$tol
+    if (is.null(spectral_tol)) {
+        spectral_tol <- 1e-12
+    }
+    lambda_scale <- max(1, abs(lambda), na.rm = TRUE)
+    lambda_tol <- spectral_tol * lambda_scale
+    if (any(!is.finite(lambda)) || any(!is.finite(eta))) {
+        stop("Non-finite spectral parameter in empirical-standard-deviation integration.")
+    }
+    if (any(lambda < -lambda_tol)) {
+        stop(sprintf(
+            "Empirical-variance quadratic form has a materially negative eigenvalue: %g",
+            min(lambda)
+        ))
+    }
+    lambda[lambda < 0] <- 0
+    # Positive eigenvalues have already been screened by the decomposition;
+    # retain them here so deliberately wide valid spectra are not truncated a
+    # second time relative to their largest member.
+    keep <- lambda > 0
+    lambda <- lambda[keep]
+    eta <- eta[keep]
+
+    # In the standard noncentral-chi-square notation, the stochastic weights
+    # are lambda_i * sigma2 and b_i = eta_i / sqrt(sigma2).  Retaining
+    # lambda_i * eta_i^2 avoids forming b_i when sigma2 is zero or tiny.
+    c_value <- shift
+    stochastic_weight <- lambda * sigma2
+    noncentral_weight <- lambda * eta^2
+    deterministic_value <- c_value + sum(noncentral_weight)
+
+    if (length(lambda) == 0L || sigma2 == 0 ||
+        !any(stochastic_weight > 0)) {
+        return(sqrt(max(0, deterministic_value)) / sqrt(n - 1L))
+    }
+
+    representation_mean <- deterministic_value + sum(stochastic_weight)
+    if (!is.finite(representation_mean) || representation_mean < 0) {
+        stop("Invalid mean in empirical-standard-deviation integration.")
+    }
+    if (representation_mean == 0) {
+        return(0)
+    }
+
+    # Scale Q to unit expectation.  This makes the quadrature tolerances
+    # meaningful for forms whose eigenvalues are very small or very large.
+    c_scaled <- c_value / representation_mean
+    w_scaled <- stochastic_weight / representation_mean
+    b_scaled <- noncentral_weight / representation_mean
+
+    # Cressie and Borkent (1986, Proposition 5) give
+    # E[sqrt(Q)] = integral t^(-1/2) {-L'(t)} dt / sqrt(pi), where
+    # -L'(t) = L(t) H(t).  With t = x^2 and x = u / (1-u), the finite-interval
+    # integrand below is L(t) H(t) / (1-u)^2.
+    integrand_one <- function(u) {
+        if (u <= 0) {
+            # H(0) = E[Q / E(Q)] = 1 after scaling.
+            return(1)
+        }
+        if (u >= 1) {
+            return(0)
+        }
+
+        one_minus_u <- 1 - u
+        x <- u / one_minus_u
+        if (!is.finite(x) || x > sqrt(.Machine$double.xmax)) {
+            return(0)
+        }
+        t <- x * x
+        denominator <- 1 + 2 * w_scaled * t
+        log_L <- -c_scaled * t - 0.5 * sum(log1p(2 * w_scaled * t)) -
+            sum(b_scaled * t / denominator)
+        H <- c_scaled + sum(
+            w_scaled / denominator + b_scaled / denominator^2
+        )
+        if (!is.finite(H) || H <= 0) {
+            return(0)
+        }
+        log_integrand <- log_L + log(H) - 2 * log(one_minus_u)
+        exp(log_integrand)
+    }
+    integrand <- function(u) vapply(u, integrand_one, numeric(1))
+
+    quadrature <- stats::integrate(
+        integrand,
+        lower = 0,
+        upper = 1,
+        rel.tol = rel.tol,
+        abs.tol = abs.tol,
+        subdivisions = subdivisions,
+        stop.on.error = FALSE
+    )
+    if (!identical(quadrature$message, "OK") ||
+        !is.finite(quadrature$value)) {
+        stop(
+            "Expected empirical standard deviation integration failed: ",
+            quadrature$message,
+            call. = FALSE
+        )
+    }
+
+    2 * sqrt(representation_mean) * quadrature$value /
+        sqrt(pi * (n - 1L))
 }
 
 .empvar_quantile_rank1 <- function(target_survival, lambda, eta, sigma2) {
@@ -404,7 +536,7 @@
 
 .empvar_quantiles <- function(mu, C0, sigma2, probs,
                               method = c("qapprox", "davies", "liu"),
-                              tol = 1e-12) {
+                              tol = 1e-12, decomposition = NULL) {
     method <- match.arg(method)
     n <- length(mu)
 
@@ -421,7 +553,9 @@
         return(rep(value, length(probs)))
     }
 
-    decomposition <- .empvar_decomposition(mu, C0, tol = tol)
+    if (is.null(decomposition)) {
+        decomposition <- .empvar_decomposition(mu, C0, tol = tol)
+    }
 
     if (length(decomposition$lambda) == 0L) {
         value <- decomposition$shift / (n - 1)
@@ -462,15 +596,37 @@
 .summarize_empirical_variance <- function(mu, C0, sigma2, probs,
                                           quantile_method, tol = 1e-12) {
     moments <- .empvar_moments(mu, C0, sigma2)
+    decomposition <- .empvar_decomposition(mu, C0, tol = tol)
+    expected_sd <- .empvar_expected_sd(decomposition, sigma2)
     quantiles <- .empvar_quantiles(
         mu, C0, sigma2, probs,
         method = quantile_method,
-        tol = tol
+        tol = tol,
+        decomposition = decomposition
     )
 
+    expected_variance <- unname(moments["expectation"])
+    sqrt_expected_variance <- sqrt(expected_variance)
+    jensen_gap <- sqrt_expected_variance - expected_sd
+    numerical_tol <- 1e-8 * max(1, sqrt_expected_variance)
+    if (jensen_gap < 0 && jensen_gap > -numerical_tol) {
+        expected_sd <- sqrt_expected_variance
+        jensen_gap <- 0
+    }
+    jensen_ratio <- if (sqrt_expected_variance == 0) {
+        1
+    } else {
+        expected_sd / sqrt_expected_variance
+    }
+
     list(
-        expectation = unname(moments["expectation"]),
+        expectation = expected_variance,
         variance = unname(moments["variance"]),
+        expected_variance = expected_variance,
+        sqrt_expected_variance = sqrt_expected_variance,
+        expected_sd = expected_sd,
+        jensen_ratio = jensen_ratio,
+        jensen_gap = jensen_gap,
         quantiles = quantiles
     )
 }

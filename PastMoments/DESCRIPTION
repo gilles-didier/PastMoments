@@ -10,8 +10,9 @@ Authors@R: c(
         email = "gilles.didier@free.fr"
     )
     )
-Description: Reconstructs the conditional empirical mean and empirical
-    variance of continuous traits through time on rooted phylogenetic trees.
+Description: Reconstructs the conditional empirical mean, empirical variance,
+    and expected empirical standard deviation of continuous traits through
+    time on rooted phylogenetic trees.
     Brownian models are supported, together with clade-specific
     reconstructions, analytic moments, optional quantiles
     of Gaussian quadratic forms, and graphical summaries.

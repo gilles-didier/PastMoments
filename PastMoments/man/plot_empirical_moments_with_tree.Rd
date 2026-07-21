@@ -9,6 +9,8 @@ plot_empirical_moments_with_tree(
   other_tip_color = "grey50", overlap_color = "black",
   overlap_policy = c("mixed", "first", "last"),
   mean_display = c("conditional_quantiles", "empirical_sd"),
+  mean_spread = c("sqrt_expected_variance", "expected_sd", "none"),
+  mean_spread_legend = FALSE,
   show_variance_panel = TRUE,
   mean_interval = c("ribbon", "lines", "both", "none"),
   variance_interval = c("ribbon", "lines", "both", "none"),
@@ -42,6 +44,10 @@ plot_empirical_moments_with_tree(
   \item{other_edge_color, other_tip_color}{Colours outside focal clades.}
   \item{overlap_color, overlap_policy}{How overlapping clade memberships are displayed.}
   \item{mean_display}{Conditional quantiles or expected empirical spread around the mean.}
+  \item{mean_spread}{Empirical-spread quantity used around the mean. The default
+  preserves the historical root expected empirical variance.}
+  \item{mean_spread_legend}{Whether to identify the envelope explicitly as
+  empirical spread among lineages rather than uncertainty about the mean.}
   \item{show_variance_panel}{Whether to include the variance panel.}
   \item{mean_interval, variance_interval}{Interval display modes.}
   \item{mean_interval_probs, variance_interval_probs}{Requested interval probabilities.}

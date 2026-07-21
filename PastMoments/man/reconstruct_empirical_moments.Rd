@@ -47,12 +47,30 @@ The unknown Brownian root value is integrated out using the equivalent
 re-rooting representation. Empirical-mean quantiles are Gaussian. Empirical-
 variance expectations and variances are analytic; requested quantiles require
 \pkg{Qapprox} or \pkg{CompQuadForm}, depending on \code{quantile_method}.
+The expected empirical standard deviation \code{expected_sd} is
+\eqn{E[\sqrt{V}\mid data]}. Internally, \eqn{Q=(n-1)V} is represented as a
+weighted sum of independent noncentral chi-square variables plus a nonnegative
+deterministic term. If \eqn{L} is its Laplace transform, the computation uses
+\eqn{E[\sqrt{Q}]=\pi^{-1/2}\int_0^\infty t^{-1/2}\{-L'(t)\}\,dt} and
+deterministic one-dimensional adaptive integration.
+It differs from the root expected empirical variance
+\code{sqrt_expected_variance}, \eqn{\sqrt{E[V\mid data]}}. Jensen's inequality
+gives \eqn{E[\sqrt{V}\mid data] \leq \sqrt{E[V\mid data]}}; the difference is a
+Jensen effect.
+}
+\references{
+Cressie, N. and Borkent, M. (1986). The moment generating function has its
+moments. \emph{Journal of Statistical Planning and Inference}, 13, 337--344.
+Proposition 5.
 }
 \value{
 A data frame of class \code{empirical_moment_reconstruction}, with one row per
 time and clade. Common columns are \code{time}, \code{clade},
 \code{n_lineages}, \code{quantity}, \code{expectation}, and \code{variance}.
 Model settings and probability vectors are stored as attributes.
+Variance rows additionally contain \code{expected_variance},
+\code{sqrt_expected_variance}, \code{expected_sd}, \code{jensen_ratio}, and
+\code{jensen_gap}. The ratio is one when the variance is identically zero.
 }
 \examples{
 tree <- ape::read.tree(text = "((a:1,b:1):1,(c:1,d:1):1);")
