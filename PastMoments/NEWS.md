@@ -13,3 +13,8 @@
 * Reconstruction results are now self-contained list objects holding their
   data, tree, aligned trait, clades, model, and calculation settings. `plot()`
   reads these inputs directly from the result.
+* Mean plotting now separates the central curve (`mean_display`), envelope
+  quantity (`mean_envelope`), and envelope rendering
+  (`mean_envelope_style`). Variance central curves are selected with
+  `variance_display`; the former interval and median options were replaced by
+  the corresponding envelope and display options.

@@ -448,6 +448,7 @@ make_clade_colors <- function(clades, colors = NULL,
     hatched_outline_lty = 2,
     hatched_outline_lwd = 0.8,
     hatched_outline_alpha = 0.75,
+    show_expectation = TRUE,
     show_median = FALSE,
     expectation_lwd = 2,
     median_lwd = 1.3,
@@ -584,10 +585,12 @@ make_clade_colors <- function(clades, colors = NULL,
             )
         }
 
-        graphics::lines(
-            dc$time, dc$expectation,
-            col = col, lwd = expectation_lwd, lty = 1
-        )
+        if (show_expectation) {
+            graphics::lines(
+                dc$time, dc$expectation,
+                col = col, lwd = expectation_lwd, lty = 1
+            )
+        }
 
         if (show_median) {
             graphics::lines(
@@ -619,14 +622,24 @@ make_clade_colors <- function(clades, colors = NULL,
         )
     }
 
-    if (show_median && isTRUE(summary_legend) &&
+    if ((show_expectation || show_median) && isTRUE(summary_legend) &&
         !is.null(summary_legend_pos) && !identical(summary_legend_pos, FALSE)) {
+        summary_labels <- c(
+            if (show_expectation) "Expectation",
+            if (show_median) "Median"
+        )
         graphics::legend(
             summary_legend_pos,
-            legend = c("Expectation", "Median"),
+            legend = summary_labels,
             col = "black",
-            lty = c(1, median_lty),
-            lwd = c(expectation_lwd, median_lwd),
+            lty = c(
+                if (show_expectation) 1,
+                if (show_median) median_lty
+            ),
+            lwd = c(
+                if (show_expectation) expectation_lwd,
+                if (show_median) median_lwd
+            ),
             bty = "n",
             cex = cex.legend
         )
@@ -636,8 +649,11 @@ make_clade_colors <- function(clades, colors = NULL,
         colors = cols,
         xlim = xlim,
         ylim = ylim,
+        interval = interval,
         interval_columns = interval_columns,
         median_column = median_column,
+        show_expectation = show_expectation,
+        show_median = show_median,
         bands = bands
     ))
 }

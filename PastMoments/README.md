@@ -83,15 +83,16 @@ quantity explicitly with:
 plot(
     result,
     panels = "mean",
-    mean_display = "empirical_sd",
-    mean_spread = "expected_sd",
-    mean_spread_legend = TRUE
+    mean_envelope = "expected_sd",
+    mean_envelope_legend = TRUE
 )
 ```
 
 This envelope describes expected empirical spread among contemporaneous
 lineages. It is not an uncertainty interval for the empirical mean. Use
-`mean_spread = "none"` to suppress it.
+Use `mean_envelope = "none"` to suppress it. The central curve is controlled
+independently with `mean_display = "expectation"` or `"none"`. Likewise,
+`variance_display` selects `"both"`, `"expectation"`, `"median"`, or `"none"`.
 
 All reconstruction graphics use the standard `plot()` method. Reconstruction
 objects retain their tree, aligned tip trait and normalized clades, so plots

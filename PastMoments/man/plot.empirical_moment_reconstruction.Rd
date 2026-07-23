@@ -9,14 +9,15 @@
   panels = NULL,
   colors = NULL,
   palette = "Dark 3",
-  mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
-  mean_spread = c("expected_sd", "sqrt_expected_variance", "none"),
-  mean_spread_legend = FALSE,
-  mean_interval = c("ribbon", "lines", "both", "none"),
-  variance_interval = c("ribbon", "lines", "both", "none"),
-  mean_interval_probs = NULL,
-  variance_interval_probs = NULL,
-  show_variance_median = TRUE,
+  mean_display = c("expectation", "none"),
+  mean_envelope = c("conditional_quantiles", "expected_sd", "sqrt_expected_variance",
+    "none"),
+  mean_envelope_legend = FALSE,
+  mean_envelope_style = c("ribbon", "lines", "both", "none"),
+  variance_envelope_style = c("ribbon", "lines", "both", "none"),
+  mean_envelope_probs = NULL,
+  variance_envelope_probs = NULL,
+  variance_display = c("both", "expectation", "median", "none"),
   common_style = list(),
   mean_style = list(),
   variance_style = list(),
@@ -41,19 +42,22 @@ canonical order.}
 
 \item{colors, palette}{Clade colours or an HCL palette name.}
 
-\item{mean_display}{Mean-panel content: conditional quantiles, expected
-empirical spread, or the expectation curve alone.}
+\item{mean_display}{Whether to draw the expected empirical mean.}
 
-\item{mean_spread}{Spread used when \code{mean_display = "empirical_sd"}.}
+\item{mean_envelope}{Envelope around the mean: conditional quantiles,
+expected empirical standard deviation, root expected empirical variance,
+or none.}
 
-\item{mean_spread_legend}{Whether to identify empirical spread explicitly.}
+\item{mean_envelope_legend}{Whether to identify a lineage-dispersion
+envelope explicitly.}
 
-\item{mean_interval, variance_interval}{Interval display modes.}
+\item{mean_envelope_style, variance_envelope_style}{Envelope display modes.}
 
-\item{mean_interval_probs, variance_interval_probs}{Requested interval
+\item{mean_envelope_probs, variance_envelope_probs}{Requested interval
 probabilities.}
 
-\item{show_variance_median}{Whether to draw an available variance median.}
+\item{variance_display}{Central variance curves to draw: expectation,
+median, both, or neither.}
 
 \item{common_style}{Named list of graphical settings inherited by both
 moment panels. Supported names include \code{halo_style}, \code{halo_alpha}, hatch

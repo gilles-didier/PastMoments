@@ -58,6 +58,7 @@
     n_bands = 0L,
     band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
     legend_pos = "topright",
+    show_expectation = TRUE,
     expectation_lwd = 2,
     cex.lab = 1.35,
     cex.axis = 1.0,
@@ -86,6 +87,7 @@
         hatched_outline_lty = hatched_outline_lty,
         hatched_outline_lwd = hatched_outline_lwd,
         hatched_outline_alpha = hatched_outline_alpha,
+        show_expectation = show_expectation,
         show_median = FALSE,
         expectation_lwd = expectation_lwd,
         time_start = time_start,
@@ -182,6 +184,7 @@
     legend_pos = "topright",
     spread_legend = FALSE,
     spread_legend_pos = "topleft",
+    show_expectation = TRUE,
     expectation_lwd = 2,
     cex.lab = 1.35,
     cex.axis = 1.0,
@@ -276,14 +279,14 @@
             "current version of PastMoments."
         )
     }
-    d$spread <- switch(
+    d$envelope <- switch(
         spread,
         sqrt_expected_variance = d$sqrt_expected_variance,
         expected_sd = d$expected_sd,
         none = 0
     )
-    d$lower <- d$mean_expectation - d$spread
-    d$upper <- d$mean_expectation + d$spread
+    d$lower <- d$mean_expectation - d$envelope
+    d$upper <- d$mean_expectation + d$envelope
     d$clade <- factor(d$clade, levels = clade_names)
     d <- d[order(d$clade, d$time), , drop = FALSE]
     d$clade <- as.character(d$clade)
@@ -378,10 +381,12 @@
             )
         }
 
-        graphics::lines(
-            dc$time, dc$mean_expectation,
-            col = col, lwd = expectation_lwd, lty = 1
-        )
+        if (show_expectation) {
+            graphics::lines(
+                dc$time, dc$mean_expectation,
+                col = col, lwd = expectation_lwd, lty = 1
+            )
+        }
     }
 
     if (isTRUE(draw_x_axis)) {
@@ -434,8 +439,9 @@
         xlim = xlim,
         ylim = ylim,
         bands = bands,
-        spread = spread,
-        spread_label = if (spread == "none") {
+        envelope = spread,
+        show_expectation = show_expectation,
+        envelope_label = if (spread == "none") {
             NULL
         } else if (spread == "expected_sd") {
             "Expected empirical SD among lineages (not mean uncertainty)"
@@ -512,6 +518,7 @@
     legend_pos = "topright",
     summary_legend = TRUE,
     summary_legend_pos = "topleft",
+    show_expectation = TRUE,
     expectation_lwd = 2,
     median_lwd = 1.3,
     median_lty = 2,
@@ -542,6 +549,7 @@
         hatched_outline_lty = hatched_outline_lty,
         hatched_outline_lwd = hatched_outline_lwd,
         hatched_outline_alpha = hatched_outline_alpha,
+        show_expectation = show_expectation,
         show_median = show_median,
         expectation_lwd = expectation_lwd,
         median_lwd = median_lwd,
@@ -573,8 +581,8 @@
 ## @param x A reconstruction object containing both empirical quantities.
 ## @param clades Optional clade names to display.
 ## @param colors,palette Clade colours or an HCL palette name.
-## @param mean_interval,variance_interval Interval display modes.
-## @param mean_interval_probs,variance_interval_probs Requested interval
+## @param mean_envelope_style,variance_envelope_style Interval display modes.
+## @param mean_envelope_probs,variance_envelope_probs Requested interval
 ##   probabilities for the two quantities.
 ## @param halo_style Common solid or hatched style for both intervals.
 ## @param mean_halo_style,variance_halo_style Panel-specific styles. An
@@ -586,7 +594,7 @@
 ## @param hatched_outline Whether to outline hatched regions.
 ## @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
 ##   hatched-region outlines.
-## @param show_variance_median Whether to draw an available variance median.
+## @param variance_display Central variance curves to draw.
 ## @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
 ## @param time_scale Whether time is measured from the root or before present.
 ## @param present_time Present time used for the reverse time scale.
@@ -601,13 +609,13 @@
     clades = NULL,
     colors = NULL,
     palette = "Dark 3",
-    mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
-    mean_spread = c("expected_sd", "sqrt_expected_variance", "none"),
-    mean_spread_legend = FALSE,
-    mean_interval = c("ribbon", "lines", "both", "none"),
-    variance_interval = c("ribbon", "lines", "both", "none"),
-    mean_interval_probs = NULL,
-    variance_interval_probs = NULL,
+    mean_display = c("expectation", "none"),
+    mean_envelope = c("conditional_quantiles", "expected_sd", "sqrt_expected_variance", "none"),
+    mean_envelope_legend = FALSE,
+    mean_envelope_style = c("ribbon", "lines", "both", "none"),
+    variance_envelope_style = c("ribbon", "lines", "both", "none"),
+    mean_envelope_probs = NULL,
+    variance_envelope_probs = NULL,
     mean_halo_style = c("solid", "hatched"),
     variance_halo_style = c("solid", "hatched"),
     halo_style = NULL,
@@ -621,7 +629,7 @@
     hatched_outline_lty = 2,
     hatched_outline_lwd = 0.8,
     hatched_outline_alpha = 0.75,
-    show_variance_median = TRUE,
+    variance_display = c("both", "expectation", "median", "none"),
     mean_expectation_lwd = 2,
     mean_envelope_lwd = 0.8,
     mean_envelope_lty = 3,
@@ -652,9 +660,10 @@
     .validate_reconstruction_plot_data(x)
     time_scale <- match.arg(time_scale)
     mean_display <- match.arg(mean_display)
-    mean_spread <- match.arg(mean_spread)
-    mean_interval <- match.arg(mean_interval)
-    variance_interval <- match.arg(variance_interval)
+    mean_envelope <- match.arg(mean_envelope)
+    variance_display <- match.arg(variance_display)
+    mean_envelope_style <- match.arg(mean_envelope_style)
+    variance_envelope_style <- match.arg(variance_envelope_style)
     if (!is.null(halo_style)) {
         if (mean_halo_style_missing) {
             mean_halo_style <- halo_style
@@ -708,15 +717,21 @@
     graphics::layout(matrix(c(1, 2), ncol = 1L), heights = panel_heights)
 
     graphics::par(mar = c(0, 4.2, 1.0, 0.8))
-    if (mean_display == "empirical_sd") {
+    mean_expectation <- mean_display == "expectation"
+    variance_expectation <- variance_display %in% c("both", "expectation")
+    variance_median <- variance_display %in% c("both", "median")
+
+    if (mean_envelope %in%
+        c("expected_sd", "sqrt_expected_variance")) {
         mean_info <- .plot_empirical_spread_panel(
             x,
             clades = clades, colors = cols,
-            envelope = mean_interval, spread = mean_spread,
-            spread_legend = mean_spread_legend,
+            envelope = mean_envelope_style, spread = mean_envelope,
+            spread_legend = mean_envelope_legend,
             envelope_alpha = mean_halo_alpha,
             envelope_lwd = mean_envelope_lwd,
             envelope_lty = mean_envelope_lty,
+            show_expectation = mean_expectation,
             expectation_lwd = mean_expectation_lwd,
             halo_style = mean_halo_style,
             hatch_density = hatch_density, hatch_angle = hatch_angle,
@@ -735,9 +750,14 @@
             x,
             clades = clades,
             colors = cols,
-            interval = if (mean_display == "expectation") "none" else mean_interval,
-            interval_probs = mean_interval_probs,
+            interval = if (mean_envelope == "conditional_quantiles") {
+                mean_envelope_style
+            } else {
+                "none"
+            },
+            interval_probs = mean_envelope_probs,
             interval_alpha = mean_halo_alpha,
+            show_expectation = mean_expectation,
             expectation_lwd = mean_expectation_lwd,
             halo_style = mean_halo_style,
             hatch_density = hatch_density,
@@ -768,8 +788,8 @@
         x,
         clades = clades,
         colors = cols,
-        interval = variance_interval,
-        interval_probs = variance_interval_probs,
+        interval = variance_envelope_style,
+        interval_probs = variance_envelope_probs,
         interval_alpha = variance_halo_alpha,
         halo_style = variance_halo_style,
         hatch_density = hatch_density,
@@ -779,7 +799,8 @@
         hatched_outline_lty = hatched_outline_lty,
         hatched_outline_lwd = hatched_outline_lwd,
         hatched_outline_alpha = hatched_outline_alpha,
-        show_median = show_variance_median,
+        show_expectation = variance_expectation,
+        show_median = variance_median,
         expectation_lwd = variance_expectation_lwd,
         median_lwd = variance_median_lwd,
         median_lty = variance_median_lty,
@@ -792,7 +813,7 @@
         bands = bands,
         band_color = band_color,
         legend_pos = FALSE,
-        summary_legend = show_variance_median,
+        summary_legend = variance_display != "none",
         cex.lab = cex.lab,
         cex.axis = cex.axis,
         cex.legend = cex.legend,
@@ -1038,16 +1059,15 @@
 ## @param include_stem Whether to colour the stem ancestral to a focal crown.
 ## @param other_edge_color,other_tip_color Colours outside focal clades.
 ## @param overlap_color,overlap_policy Display of overlapping memberships.
-## @param mean_display Whether the mean panel shows conditional quantiles or
-##   expected empirical spread.
-## @param mean_spread Which empirical-spread quantity to use when
-##   `mean_display = "empirical_sd"`. The historical default is
-##   `"sqrt_expected_variance"`.
-## @param mean_spread_legend Whether to add an explicit legend identifying the
+## @param mean_display Whether to draw the expected empirical mean.
+## @param mean_envelope Envelope around the mean: conditional quantiles,
+##   expected empirical standard deviation, root expected empirical variance,
+##   or none.
+## @param mean_envelope_legend Whether to add an explicit legend identifying the
 ##   spread as variation among lineages rather than uncertainty about the mean.
 ## @param show_variance_panel Whether to include the variance panel.
-## @param mean_interval,variance_interval Interval display modes.
-## @param mean_interval_probs,variance_interval_probs Requested interval
+## @param mean_envelope_style,variance_envelope_style Interval display modes.
+## @param mean_envelope_probs,variance_envelope_probs Requested interval
 ##   probabilities.
 ## @param halo_style Common solid or hatched style for both moment panels.
 ## @param mean_halo_style,variance_halo_style Panel-specific styles. An
@@ -1059,7 +1079,7 @@
 ## @param hatched_outline Whether to outline hatched regions.
 ## @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
 ##   hatched-region outlines.
-## @param show_variance_median Whether to draw an available variance median.
+## @param variance_display Central variance curves to draw.
 ## @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
 ## @param time_scale Whether time is measured from the root or before present.
 ## @param present_time Present time used for the reverse time scale.
@@ -1088,13 +1108,13 @@
     other_tip_color = "grey50",
     overlap_color = "black",
     overlap_policy = c("mixed", "first", "last"),
-    mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
-    mean_spread = c("expected_sd", "sqrt_expected_variance", "none"),
-    mean_spread_legend = FALSE,
-    mean_interval = c("ribbon", "lines", "both", "none"),
-    variance_interval = c("ribbon", "lines", "both", "none"),
-    mean_interval_probs = NULL,
-    variance_interval_probs = NULL,
+    mean_display = c("expectation", "none"),
+    mean_envelope = c("conditional_quantiles", "expected_sd", "sqrt_expected_variance", "none"),
+    mean_envelope_legend = FALSE,
+    mean_envelope_style = c("ribbon", "lines", "both", "none"),
+    variance_envelope_style = c("ribbon", "lines", "both", "none"),
+    mean_envelope_probs = NULL,
+    variance_envelope_probs = NULL,
     mean_halo_style = NULL,
     variance_halo_style = c("solid", "hatched"),
     halo_style = NULL,
@@ -1108,7 +1128,7 @@
     hatched_outline_lty = 2,
     hatched_outline_lwd = 0.8,
     hatched_outline_alpha = 0.75,
-    show_variance_median = TRUE,
+    variance_display = c("both", "expectation", "median", "none"),
     mean_expectation_lwd = 2,
     mean_envelope_lwd = 0.8,
     mean_envelope_lty = 3,
@@ -1163,10 +1183,11 @@
 
     overlap_policy <- match.arg(overlap_policy)
     mean_display <- match.arg(mean_display)
-    mean_spread <- match.arg(mean_spread)
+    mean_envelope <- match.arg(mean_envelope)
+    variance_display <- match.arg(variance_display)
     time_scale <- match.arg(time_scale)
-    mean_interval <- match.arg(mean_interval)
-    variance_interval <- match.arg(variance_interval)
+    mean_envelope_style <- match.arg(mean_envelope_style)
+    variance_envelope_style <- match.arg(variance_envelope_style)
     if (!is.null(halo_style)) {
         if (mean_halo_style_missing) {
             mean_halo_style <- halo_style
@@ -1176,7 +1197,8 @@
         }
     }
     if (is.null(mean_halo_style)) {
-        mean_halo_style <- if (mean_display == "empirical_sd") "hatched" else "solid"
+        mean_halo_style <- if (mean_envelope %in%
+            c("expected_sd", "sqrt_expected_variance")) "hatched" else "solid"
     } else {
         mean_halo_style <- match.arg(mean_halo_style, c("solid", "hatched"))
     }
@@ -1212,11 +1234,12 @@
     if (length(quantities) == 0L) {
         stop("x contains no plottable empirical quantity.")
     }
-    if (has_mean && mean_display == "empirical_sd" &&
+    if (has_mean && mean_envelope %in%
+        c("expected_sd", "sqrt_expected_variance") &&
         !all(c("empirical_mean", "empirical_variance") %in% quantities)) {
         stop(
-            "mean_display = 'empirical_sd' requires both empirical_mean and ",
-            "empirical_variance in x."
+            "The selected mean_envelope requires both empirical_mean and ",
+            "empirical_variance in x$data."
         )
     }
     plot_variance <- has_variance
@@ -1388,6 +1411,9 @@
     ## --- Moment panels ----------------------------------------------------
     panel_index <- 0L
     mean_info <- variance_info <- NULL
+    mean_expectation <- mean_display == "expectation"
+    variance_expectation <- variance_display %in% c("both", "expectation")
+    variance_median <- variance_display %in% c("both", "median")
 
     if (has_mean) {
         panel_index <- panel_index + 1L
@@ -1396,17 +1422,19 @@
             mar = c(if (is_last) 4.2 else 0., left_margin, 0., right_margin)
         )
 
-        if (mean_display == "empirical_sd") {
+        if (mean_envelope %in%
+            c("expected_sd", "sqrt_expected_variance")) {
             mean_info <- .plot_empirical_spread_panel(
                 x,
                 clades = clade_names,
                 colors = cols,
-                envelope = mean_interval,
-                spread = mean_spread,
-                spread_legend = mean_spread_legend,
+                envelope = mean_envelope_style,
+                spread = mean_envelope,
+                spread_legend = mean_envelope_legend,
                 envelope_alpha = mean_halo_alpha,
                 envelope_lwd = mean_envelope_lwd,
                 envelope_lty = mean_envelope_lty,
+                show_expectation = mean_expectation,
                 expectation_lwd = mean_expectation_lwd,
                 halo_style = mean_halo_style,
                 hatch_density = hatch_density,
@@ -1435,9 +1463,14 @@
                 x,
                 clades = clade_names,
                 colors = cols,
-                interval = if (mean_display == "expectation") "none" else mean_interval,
-                interval_probs = mean_interval_probs,
+                interval = if (mean_envelope == "conditional_quantiles") {
+                    mean_envelope_style
+                } else {
+                    "none"
+                },
+                interval_probs = mean_envelope_probs,
                 interval_alpha = mean_halo_alpha,
+                show_expectation = mean_expectation,
                 expectation_lwd = mean_expectation_lwd,
                 halo_style = mean_halo_style,
                 hatch_density = hatch_density,
@@ -1475,8 +1508,8 @@
             x,
             clades = clade_names,
             colors = cols,
-            interval = variance_interval,
-            interval_probs = variance_interval_probs,
+            interval = variance_envelope_style,
+            interval_probs = variance_envelope_probs,
             interval_alpha = variance_halo_alpha,
             halo_style = variance_halo_style,
             hatch_density = hatch_density,
@@ -1486,7 +1519,8 @@
             hatched_outline_lty = hatched_outline_lty,
             hatched_outline_lwd = hatched_outline_lwd,
             hatched_outline_alpha = hatched_outline_alpha,
-            show_median = show_variance_median,
+            show_expectation = variance_expectation,
+            show_median = variance_median,
             expectation_lwd = variance_expectation_lwd,
             median_lwd = variance_median_lwd,
             median_lty = variance_median_lty,
@@ -1499,7 +1533,7 @@
             bands = bands,
             band_color = band_color,
             legend_pos = if (has_mean) FALSE else clade_legend_pos,
-            summary_legend = show_variance_median,
+            summary_legend = variance_display != "none",
             cex.lab = cex.lab,
             cex.axis = cex.axis,
             cex.legend = cex.legend,
@@ -1552,14 +1586,17 @@
 #'   `"variance"`. Defaults to every available panel. Panels are drawn in
 #'   canonical order.
 #' @param colors,palette Clade colours or an HCL palette name.
-#' @param mean_display Mean-panel content: conditional quantiles, expected
-#'   empirical spread, or the expectation curve alone.
-#' @param mean_spread Spread used when `mean_display = "empirical_sd"`.
-#' @param mean_spread_legend Whether to identify empirical spread explicitly.
-#' @param mean_interval,variance_interval Interval display modes.
-#' @param mean_interval_probs,variance_interval_probs Requested interval
+#' @param mean_display Whether to draw the expected empirical mean.
+#' @param mean_envelope Envelope around the mean: conditional quantiles,
+#'   expected empirical standard deviation, root expected empirical variance,
+#'   or none.
+#' @param mean_envelope_legend Whether to identify a lineage-dispersion
+#'   envelope explicitly.
+#' @param mean_envelope_style,variance_envelope_style Envelope display modes.
+#' @param mean_envelope_probs,variance_envelope_probs Requested interval
 #'   probabilities.
-#' @param show_variance_median Whether to draw an available variance median.
+#' @param variance_display Central variance curves to draw: expectation,
+#'   median, both, or neither.
 #' @param common_style Named list of graphical settings inherited by both
 #'   moment panels. Supported names include `halo_style`, `halo_alpha`, hatch
 #'   and outline settings, `expectation_lwd`, and text scaling settings.
@@ -1587,14 +1624,14 @@ plot.empirical_moment_reconstruction <- function(
     panels = NULL,
     colors = NULL,
     palette = "Dark 3",
-    mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
-    mean_spread = c("expected_sd", "sqrt_expected_variance", "none"),
-    mean_spread_legend = FALSE,
-    mean_interval = c("ribbon", "lines", "both", "none"),
-    variance_interval = c("ribbon", "lines", "both", "none"),
-    mean_interval_probs = NULL,
-    variance_interval_probs = NULL,
-    show_variance_median = TRUE,
+    mean_display = c("expectation", "none"),
+    mean_envelope = c("conditional_quantiles", "expected_sd", "sqrt_expected_variance", "none"),
+    mean_envelope_legend = FALSE,
+    mean_envelope_style = c("ribbon", "lines", "both", "none"),
+    variance_envelope_style = c("ribbon", "lines", "both", "none"),
+    mean_envelope_probs = NULL,
+    variance_envelope_probs = NULL,
+    variance_display = c("both", "expectation", "median", "none"),
     common_style = list(),
     mean_style = list(),
     variance_style = list(),
@@ -1631,9 +1668,10 @@ plot.empirical_moment_reconstruction <- function(
     quantities <- unique(as.character(x$quantity))
 
     mean_display <- match.arg(mean_display)
-    mean_spread <- match.arg(mean_spread)
-    mean_interval <- match.arg(mean_interval)
-    variance_interval <- match.arg(variance_interval)
+    mean_envelope <- match.arg(mean_envelope)
+    variance_display <- match.arg(variance_display)
+    mean_envelope_style <- match.arg(mean_envelope_style)
+    variance_envelope_style <- match.arg(variance_envelope_style)
     time_scale <- match.arg(time_scale)
 
     available <- c(
@@ -1735,16 +1773,16 @@ plot.empirical_moment_reconstruction <- function(
     if ("tree" %in% panels) {
         args <- c(base_args, list(
             tree = tree, trait = trait, panels = panels,
-            mean_display = mean_display, mean_spread = mean_spread,
-            mean_spread_legend = mean_spread_legend,
-            mean_interval = mean_interval, variance_interval = variance_interval,
-            mean_interval_probs = mean_interval_probs,
-            variance_interval_probs = variance_interval_probs,
+            mean_display = mean_display, mean_envelope = mean_envelope,
+            mean_envelope_legend = mean_envelope_legend,
+            mean_envelope_style = mean_envelope_style, variance_envelope_style = variance_envelope_style,
+            mean_envelope_probs = mean_envelope_probs,
+            variance_envelope_probs = variance_envelope_probs,
             mean_halo_style = mean$halo_style,
             variance_halo_style = variance$halo_style,
             mean_halo_alpha = mean$halo_alpha,
             variance_halo_alpha = variance$halo_alpha,
-            show_variance_median = show_variance_median,
+            variance_display = variance_display,
             mean_expectation_lwd = mean$expectation_lwd,
             mean_envelope_lwd = mean$envelope_lwd,
             mean_envelope_lty = mean$envelope_lty,
@@ -1773,16 +1811,16 @@ plot.empirical_moment_reconstruction <- function(
 
     if (setequal(panels, c("mean", "variance"))) {
         args <- c(base_args, list(
-            mean_display = mean_display, mean_spread = mean_spread,
-            mean_spread_legend = mean_spread_legend,
-            mean_interval = mean_interval, variance_interval = variance_interval,
-            mean_interval_probs = mean_interval_probs,
-            variance_interval_probs = variance_interval_probs,
+            mean_display = mean_display, mean_envelope = mean_envelope,
+            mean_envelope_legend = mean_envelope_legend,
+            mean_envelope_style = mean_envelope_style, variance_envelope_style = variance_envelope_style,
+            mean_envelope_probs = mean_envelope_probs,
+            variance_envelope_probs = variance_envelope_probs,
             mean_halo_style = mean$halo_style,
             variance_halo_style = variance$halo_style,
             mean_halo_alpha = mean$halo_alpha,
             variance_halo_alpha = variance$halo_alpha,
-            show_variance_median = show_variance_median,
+            variance_display = variance_display,
             mean_expectation_lwd = mean$expectation_lwd,
             mean_envelope_lwd = mean$envelope_lwd,
             mean_envelope_lty = mean$envelope_lty,
@@ -1796,18 +1834,24 @@ plot.empirical_moment_reconstruction <- function(
 
     if (identical(panels, "mean")) {
         args <- c(base_args, list(
-            interval = if (mean_display == "expectation") "none" else mean_interval,
-            interval_probs = mean_interval_probs, interval_alpha = mean$halo_alpha,
+            interval = if (mean_envelope == "conditional_quantiles") {
+                mean_envelope_style
+            } else {
+                "none"
+            },
+            interval_probs = mean_envelope_probs, interval_alpha = mean$halo_alpha,
             halo_style = mean$halo_style, ylim = mean$ylim,
+            show_expectation = mean_display == "expectation",
             expectation_lwd = mean$expectation_lwd
         ), dots)
-        if (mean_display == "empirical_sd") {
+        if (mean_envelope %in%
+            c("expected_sd", "sqrt_expected_variance")) {
             args$interval <- NULL
             args$interval_probs <- NULL
             args$interval_alpha <- NULL
-            args$envelope <- mean_interval
-            args$spread <- mean_spread
-            args$spread_legend <- mean_spread_legend
+            args$envelope <- mean_envelope_style
+            args$spread <- mean_envelope
+            args$spread_legend <- mean_envelope_legend
             args$envelope_alpha <- mean$halo_alpha
             args$envelope_lwd <- mean$envelope_lwd
             args$envelope_lty <- mean$envelope_lty
@@ -1818,9 +1862,11 @@ plot.empirical_moment_reconstruction <- function(
     }
 
     args <- c(base_args, list(
-        interval = variance_interval, interval_probs = variance_interval_probs,
+        interval = variance_envelope_style, interval_probs = variance_envelope_probs,
         interval_alpha = variance$halo_alpha, halo_style = variance$halo_style,
-        show_median = show_variance_median, ylim = variance$ylim,
+        show_expectation = variance_display %in% c("both", "expectation"),
+        show_median = variance_display %in% c("both", "median"),
+        summary_legend = variance_display != "none", ylim = variance$ylim,
         expectation_lwd = variance$expectation_lwd,
         median_lwd = variance$median_lwd, median_lty = variance$median_lty
     ), dots)

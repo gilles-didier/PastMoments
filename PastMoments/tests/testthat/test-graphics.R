@@ -19,11 +19,11 @@ test_that("basic plotting methods run", {
 
     expect_invisible(plot(result, panels = "mean"))
     expect_invisible(plot(
-        result, panels = "variance", variance_interval = "none"
+        result, panels = "variance", variance_envelope_style = "none"
     ))
     expect_invisible(plot(
         result, panels = c("mean", "variance"),
-        variance_interval = "none"
+        variance_envelope_style = "none"
     ))
 })
 
@@ -77,7 +77,7 @@ test_that("common halo options apply to both moment panels", {
 
     info <- plot(
         result,
-        variance_interval = "none",
+        variance_envelope_style = "none",
         common_style = list(halo_style = "hatched", halo_alpha = 0.25)
     )
     expect_equal(info$halo_style, c(mean = "hatched", variance = "hatched"))
@@ -85,7 +85,7 @@ test_that("common halo options apply to both moment panels", {
 
     overridden <- plot(
         result,
-        variance_interval = "none",
+        variance_envelope_style = "none",
         common_style = list(halo_style = "hatched", halo_alpha = 0.25),
         mean_style = list(halo_alpha = 0.4),
         variance_style = list(halo_style = "solid")
@@ -96,7 +96,7 @@ test_that("common halo options apply to both moment panels", {
 
     with_tree <- plot(
         result,
-        variance_interval = "none",
+        variance_envelope_style = "none",
         common_style = list(halo_style = "hatched", halo_alpha = 0.25)
     )
     expect_equal(with_tree$halo_style,
@@ -147,27 +147,26 @@ test_that("empirical-spread plotting choices are explicit and compatible", {
     }, add = TRUE)
 
     historical <- plot(
-        result, panels = "mean", mean_display = "empirical_sd",
-        mean_spread = "sqrt_expected_variance", mean_interval = "none",
+        result, panels = "mean",
+        mean_envelope = "sqrt_expected_variance", mean_envelope_style = "none",
         legend_pos = FALSE
     )
-    expect_identical(historical$spread, "sqrt_expected_variance")
+    expect_identical(historical$envelope, "sqrt_expected_variance")
     expect_equal(
-        historical$data$spread,
+        historical$data$envelope,
         historical$data$sqrt_expected_variance
     )
 
     expected <- plot(
         result,
         panels = "mean",
-        mean_display = "empirical_sd",
-        mean_spread = "expected_sd",
-        mean_interval = "none",
+        mean_envelope = "expected_sd",
+        mean_envelope_style = "none",
         legend_pos = FALSE
     )
-    expect_equal(expected$data$spread, expected$data$expected_sd)
+    expect_equal(expected$data$envelope, expected$data$expected_sd)
     expect_true(all(
-        expected$data$spread <=
+        expected$data$envelope <=
             expected$data$sqrt_expected_variance + 1e-10,
         na.rm = TRUE
     ))
@@ -175,23 +174,60 @@ test_that("empirical-spread plotting choices are explicit and compatible", {
     suppressed <- plot(
         result,
         panels = "mean",
-        mean_display = "empirical_sd",
-        mean_spread = "none",
-        mean_interval = "ribbon",
+        mean_envelope = "none",
+        mean_envelope_style = "ribbon",
         legend_pos = FALSE
     )
-    expect_identical(suppressed$spread, "none")
+    expect_identical(suppressed$interval, "none")
     expect_equal(suppressed$data$lower, suppressed$data$mean_expectation)
     expect_equal(suppressed$data$upper, suppressed$data$mean_expectation)
 
     with_tree <- plot(
         result,
-        mean_display = "empirical_sd",
-        mean_spread = "expected_sd",
-        mean_interval = "none",
-        variance_interval = "none"
+        mean_envelope = "expected_sd",
+        mean_envelope_style = "none",
+        variance_envelope_style = "none"
     )
-    expect_identical(with_tree$mean$spread, "expected_sd")
+    expect_identical(with_tree$mean$envelope, "expected_sd")
+})
+
+
+test_that("central curves and envelopes are selected independently", {
+    result <- reconstruct_empirical_moments(
+        example_tree(), example_trait(),
+        times = seq(0.25, 2, length.out = 8),
+        sigma2 = 1,
+        variance_probs = c(0.25, 0.5, 0.75)
+    )
+
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+
+    mean_envelope_only <- plot(
+        result, panels = "mean", mean_display = "none",
+        mean_envelope = "conditional_quantiles"
+    )
+    expect_false(mean_envelope_only$show_expectation)
+    expect_identical(mean_envelope_only$interval, "ribbon")
+
+    variance_median_only <- plot(
+        result, panels = "variance", variance_display = "median",
+        variance_envelope_style = "none"
+    )
+    expect_false(variance_median_only$show_expectation)
+    expect_true(variance_median_only$show_median)
+
+    variance_envelope_only <- plot(
+        result, panels = "variance", variance_display = "none",
+        variance_envelope_style = "ribbon"
+    )
+    expect_false(variance_envelope_only$show_expectation)
+    expect_false(variance_envelope_only$show_median)
+    expect_identical(variance_envelope_only$interval, "ribbon")
 })
 
 
@@ -221,7 +257,7 @@ test_that("panel selection and the reduced public API are enforced", {
 
     selected <- plot(
         result,
-        panels = c("tree", "variance"), variance_interval = "none"
+        panels = c("tree", "variance"), variance_envelope_style = "none"
     )
     expect_identical(selected$panels, c("tree", "variance"))
     expect_null(selected$mean)
