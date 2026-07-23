@@ -12,9 +12,14 @@ test_that("Brownian reconstruction recovers empirical moments at the tips", {
     )
 
     expect_s3_class(result, "empirical_moment_reconstruction")
+    expect_s3_class(result$tree, "phylo")
+    expect_equal(result$trait, trait[result$tree$tip.label])
+    expect_identical(result$clades, list(all = result$tree$tip.label))
+    expect_identical(result$model$name, "Brownian")
+    expect_equal(result$model$sigma2, 1)
 
-    mean_row <- result[result$quantity == "empirical_mean", ]
-    variance_row <- result[result$quantity == "empirical_variance", ]
+    mean_row <- result$data[result$data$quantity == "empirical_mean", ]
+    variance_row <- result$data[result$data$quantity == "empirical_variance", ]
 
     expect_equal(mean_row$n_lineages, 4L)
     expect_equal(mean_row$expectation, mean(trait), tolerance = 1e-8)
@@ -49,15 +54,31 @@ test_that("combined Brownian interface agrees with separate interfaces", {
     )
 
     expect_equal(
-        both[both$quantity == "empirical_mean", names(mean_only)],
-        mean_only,
+        unname(both$data[
+            both$data$quantity == "empirical_mean",
+            names(mean_only$data)
+        ]),
+        unname(mean_only$data),
         ignore_attr = TRUE
     )
     expect_equal(
-        both[both$quantity == "empirical_variance", names(variance_only)],
-        variance_only,
+        unname(both$data[
+            both$data$quantity == "empirical_variance",
+            names(variance_only$data)
+        ]),
+        unname(variance_only$data),
         ignore_attr = TRUE
     )
+})
+
+
+test_that("reconstruction objects expose their table explicitly", {
+    result <- reconstruct_empirical_mean(
+        example_tree(), example_trait(), times = 1, sigma2 = 1
+    )
+
+    expect_equal(as.data.frame(result), result$data)
+    expect_output(print(result), "empirical_moment_reconstruction")
 })
 
 

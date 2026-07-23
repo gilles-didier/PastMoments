@@ -96,8 +96,6 @@ test_that("common halo options apply to both moment panels", {
 
     with_tree <- plot(
         result,
-        tree = tree,
-        trait = example_trait(),
         variance_interval = "none",
         common_style = list(halo_style = "hatched", halo_alpha = 0.25)
     )
@@ -123,7 +121,7 @@ test_that("trait axis label is validated", {
 
     expect_error(
         plot(
-            result, tree = tree, trait = example_trait(),
+            result,
             tree_style = list(trait_axis_label = c("a", "b"))
         ),
         "trait_axis_label"
@@ -188,8 +186,6 @@ test_that("empirical-spread plotting choices are explicit and compatible", {
 
     with_tree <- plot(
         result,
-        tree = tree,
-        trait = example_trait(),
         mean_display = "empirical_sd",
         mean_spread = "expected_sd",
         mean_interval = "none",
@@ -219,22 +215,25 @@ test_that("panel selection and the reduced public API are enforced", {
         unlink(filename)
     }, add = TRUE)
 
-    tree_only <- plot(
-        result, tree = tree, trait = example_trait(), panels = "tree"
-    )
+    tree_only <- plot(result, panels = "tree")
     expect_identical(tree_only$panels, "tree")
     expect_identical(tree_only$tree_fraction, 1)
 
     selected <- plot(
-        result, tree = tree, trait = example_trait(),
+        result,
         panels = c("tree", "variance"), variance_interval = "none"
     )
     expect_identical(selected$panels, c("tree", "variance"))
     expect_null(selected$mean)
     expect_true(is.list(selected$variance))
 
-    expect_error(plot(result, panels = "tree"), "unavailable")
-    expect_error(plot(result, tree = tree), "supplied together")
+    modified <- result
+    modified$trait <- modified$trait[-1L]
+    expect_error(plot(modified, panels = "tree"), "missing values")
+    expect_error(
+        plot(result, tree = tree),
+        "stored in x"
+    )
     expect_error(
         plot(result, mean_style = list(unknown = 1)),
         "Unknown mean_style"

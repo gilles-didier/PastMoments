@@ -241,21 +241,33 @@
     result$mean_probs <- mean_probs
     result$variance_probs <- variance_probs
     result$quantile_method <- quantile_method
+    result$tree <- tree
+    result$trait <- setup$trait
     result
 }
 
 
 
-.add_reconstruction_attributes <- function(x, engine) {
-    attr(x, "model") <- engine$model
-    attr(x, "sigma2") <- engine$sigma2
-    attr(x, "times") <- engine$times
-    attr(x, "clades") <- engine$clades
-    attr(x, "mean_probs") <- engine$mean_probs
-    attr(x, "variance_probs") <- engine$variance_probs
-    attr(x, "quantile_method") <- engine$quantile_method
-    class(x) <- c("empirical_moment_reconstruction", "data.frame")
-    x
+.new_reconstruction <- function(data, engine) {
+    structure(
+        list(
+            data = data,
+            tree = engine$tree,
+            trait = engine$trait,
+            clades = engine$clades,
+            model = list(
+                name = engine$model,
+                sigma2 = engine$sigma2
+            ),
+            settings = list(
+                times = engine$times,
+                mean_probs = engine$mean_probs,
+                variance_probs = engine$variance_probs,
+                quantile_method = engine$quantile_method
+            )
+        ),
+        class = "empirical_moment_reconstruction"
+    )
 }
 
 

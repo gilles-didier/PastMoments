@@ -1227,13 +1227,8 @@
         stop("The requested variance panel is absent from x.")
     }
 
-    stored_clades <- attr(x, "clades")
     if (is.null(clades)) {
-        if (!is.null(stored_clades)) {
-            clades <- stored_clades
-        } else {
-            stop("clades must be supplied when x has no 'clades' attribute.")
-        }
+        stop("clades must be supplied for a tree plot.")
     }
     clades <- .normalize_clades(tree, clades)
 
@@ -1548,17 +1543,14 @@
 #' This is the single public plotting interface for reconstructions. It can
 #' display the phylogenetic tree with terminal trait bars, the reconstructed
 #' empirical mean, the reconstructed empirical variance, or any compatible
-#' combination. Shared graphical settings are inherited by the moment panels;
-#' panel-specific settings take precedence.
+#' combination. The tree, aligned tip trait and clades are read from `x`.
+#' Shared graphical settings are inherited by the moment panels; panel-specific
+#' settings take precedence.
 #'
 #' @param x An object of class `empirical_moment_reconstruction`.
-#' @param tree,trait Optional tree and observed tip traits. Both are required
-#'   when `panels` contains `"tree"`.
 #' @param panels Character vector selecting `"tree"`, `"mean"`, and/or
-#'   `"variance"`. Defaults to all available moment panels, plus the tree when
-#'   `tree` and `trait` are supplied. Panels are drawn in canonical order.
-#' @param clades Optional clades to display. Tree plots use the clades stored in
-#'   `x` by default.
+#'   `"variance"`. Defaults to every available panel. Panels are drawn in
+#'   canonical order.
 #' @param colors,palette Clade colours or an HCL palette name.
 #' @param mean_display Mean-panel content: conditional quantiles, expected
 #'   empirical spread, or the expectation curve alone.
@@ -1592,10 +1584,7 @@
 #' @export
 plot.empirical_moment_reconstruction <- function(
     x,
-    tree = NULL,
-    trait = NULL,
     panels = NULL,
-    clades = NULL,
     colors = NULL,
     palette = "Dark 3",
     mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
@@ -1620,7 +1609,25 @@ plot.empirical_moment_reconstruction <- function(
     legend_pos = "topright",
     ...
 ) {
-    .validate_reconstruction_plot_data(x)
+    dots <- list(...)
+    call_names <- names(as.list(sys.call())[-1L])
+    biological_inputs <- intersect(
+        c(names(dots), call_names),
+        c("tree", "trait", "clades")
+    )
+    if (length(biological_inputs) > 0L) {
+        stop(
+            "tree, trait, and clades are stored in x and cannot be supplied ",
+            "to plot(). Modify the corresponding components of x instead."
+        )
+    }
+
+    .validate_reconstruction_object(x)
+    tree <- x$tree
+    trait <- x$trait
+    clade_definitions <- x$clades
+    clades <- names(clade_definitions)
+    x <- x$data
     quantities <- unique(as.character(x$quantity))
 
     mean_display <- match.arg(mean_display)
@@ -1629,12 +1636,8 @@ plot.empirical_moment_reconstruction <- function(
     variance_interval <- match.arg(variance_interval)
     time_scale <- match.arg(time_scale)
 
-    has_tree_inputs <- !is.null(tree) || !is.null(trait)
-    if (xor(is.null(tree), is.null(trait))) {
-        stop("tree and trait must be supplied together.")
-    }
     available <- c(
-        if (has_tree_inputs) "tree",
+        "tree",
         if ("empirical_mean" %in% quantities) "mean",
         if ("empirical_variance" %in% quantities) "variance"
     )
@@ -1763,7 +1766,8 @@ plot.empirical_moment_reconstruction <- function(
             other_tip_color = tree_options$other_tip_color,
             overlap_color = tree_options$overlap_color,
             overlap_policy = tree_options$overlap_policy
-        ), list(...))
+        ), dots)
+        args$clades <- clade_definitions
         return(do.call(.plot_reconstruction_with_tree, args))
     }
 
@@ -1786,7 +1790,7 @@ plot.empirical_moment_reconstruction <- function(
             variance_median_lwd = variance$median_lwd,
             variance_median_lty = variance$median_lty,
             mean_ylim = mean$ylim, variance_ylim = variance$ylim
-        ), list(...))
+        ), dots)
         return(do.call(.plot_empirical_moment_panels, args))
     }
 
@@ -1796,7 +1800,7 @@ plot.empirical_moment_reconstruction <- function(
             interval_probs = mean_interval_probs, interval_alpha = mean$halo_alpha,
             halo_style = mean$halo_style, ylim = mean$ylim,
             expectation_lwd = mean$expectation_lwd
-        ), list(...))
+        ), dots)
         if (mean_display == "empirical_sd") {
             args$interval <- NULL
             args$interval_probs <- NULL
@@ -1819,6 +1823,6 @@ plot.empirical_moment_reconstruction <- function(
         show_median = show_variance_median, ylim = variance$ylim,
         expectation_lwd = variance$expectation_lwd,
         median_lwd = variance$median_lwd, median_lty = variance$median_lty
-    ), list(...))
+    ), dots)
     do.call(.plot_empirical_variance_panel, args)
 }

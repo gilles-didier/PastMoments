@@ -24,9 +24,12 @@
 #' @param check_psd Check conditional covariance matrices numerically.
 #' @param psd_tol Relative tolerance used by the PSD diagnostic.
 #'
-#' @return A data.frame with one row per time and clade. The common columns are
-#'   time, clade, n_lineages, quantity, expectation and variance. Quantile
-#'   columns are named from their probabilities, for example q25, q50 and q75.
+#' @return An `empirical_moment_reconstruction` object. Its `data` component has
+#'   one row per time and clade, with common columns `time`, `clade`,
+#'   `n_lineages`, `quantity`, `expectation`, and `variance`. Quantile columns
+#'   are named from their probabilities, for example `q25`, `q50`, and `q75`.
+#'   The object also retains the tree, aligned trait, normalized clades, model,
+#'   and reconstruction settings.
 #' @rdname reconstruct_empirical_moments
 #' @export
 reconstruct_empirical_mean <- function(
@@ -57,7 +60,7 @@ reconstruct_empirical_mean <- function(
         psd_tol = psd_tol
     )
 
-    .add_reconstruction_attributes(engine$mean, engine)
+    .new_reconstruction(engine$mean, engine)
 }
 
 #' Reconstruct the conditional distribution of the empirical variance
@@ -100,8 +103,9 @@ reconstruct_empirical_mean <- function(
 #' @param psd_tol Relative tolerance used by the PSD diagnostic.
 #' @param eigen_tol Relative eigenvalue tolerance in the quadratic decomposition.
 #'
-#' @return A data.frame with the same common columns as
-#'   reconstruct_empirical_mean(), plus `expected_variance`,
+#' @return An `empirical_moment_reconstruction` object whose `data` component
+#'   has the same common columns as `reconstruct_empirical_mean()`, plus
+#'   `expected_variance`,
 #'   `sqrt_expected_variance`, `expected_sd`, `jensen_ratio`, and `jensen_gap`.
 #'   The ratio is defined as 1 when the empirical variance is identically zero.
 #'   Quantile columns are present only when probs is supplied.
@@ -139,7 +143,7 @@ reconstruct_empirical_variance <- function(
         eigen_tol = eigen_tol
     )
 
-    .add_reconstruction_attributes(engine$variance, engine)
+    .new_reconstruction(engine$variance, engine)
 }
 
 
@@ -153,9 +157,10 @@ reconstruct_empirical_variance <- function(
 #' @param variance_probs Quantile probabilities for the empirical variance, or
 #'   NULL to retain the fast analytic calculation only.
 #'
-#' @return A single data.frame. The quantity column identifies empirical_mean
-#'   and empirical_variance. If the two quantities use different probability
-#'   sets, unavailable quantiles are filled with NA.
+#' @return An `empirical_moment_reconstruction` object whose `data` component
+#'   contains both quantities. The `quantity` column identifies
+#'   `empirical_mean` and `empirical_variance`. If the two quantities use
+#'   different probability sets, unavailable quantiles are filled with `NA`.
 #' @rdname reconstruct_empirical_moments
 #' @export
 reconstruct_empirical_moments <- function(
@@ -192,5 +197,5 @@ reconstruct_empirical_moments <- function(
     )
 
     out <- .bind_reconstruction_tables(engine$mean, engine$variance)
-    .add_reconstruction_attributes(out, engine)
+    .new_reconstruction(out, engine)
 }

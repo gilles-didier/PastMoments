@@ -64,11 +64,12 @@ moments. \emph{Journal of Statistical Planning and Inference}, 13, 337--344.
 Proposition 5.
 }
 \value{
-A data frame of class \code{empirical_moment_reconstruction}, with one row per
-time and clade. Common columns are \code{time}, \code{clade},
-\code{n_lineages}, \code{quantity}, \code{expectation}, and \code{variance}.
-Model settings and probability vectors are stored as attributes.
-Variance rows additionally contain \code{expected_variance},
+An object of class \code{empirical_moment_reconstruction}. Its \code{data}
+component has one row per time and clade. Common columns are \code{time},
+\code{clade}, \code{n_lineages}, \code{quantity}, \code{expectation}, and
+\code{variance}. The object also contains the tree, aligned tip trait,
+normalized clades, model information, and reconstruction settings. Variance
+rows additionally contain \code{expected_variance},
 \code{sqrt_expected_variance}, \code{expected_sd}, \code{jensen_ratio}, and
 \code{jensen_gap}. The ratio is one when the variance is identically zero.
 }

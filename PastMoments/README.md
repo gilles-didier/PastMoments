@@ -93,15 +93,14 @@ This envelope describes expected empirical spread among contemporaneous
 lineages. It is not an uncertainty interval for the empirical mean. Use
 `mean_spread = "none"` to suppress it.
 
-All reconstruction graphics use the standard `plot()` method. Panels can be
-selected explicitly and combined with the tree and observed tip traits:
+All reconstruction graphics use the standard `plot()` method. Reconstruction
+objects retain their tree, aligned tip trait and normalized clades, so plots
+need no separate biological inputs:
 
 ```r
 plot(result, panels = "variance")
 plot(
     result,
-    tree = tree,
-    trait = trait,
     panels = c("tree", "mean", "variance")
 )
 ```

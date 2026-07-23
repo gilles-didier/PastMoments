@@ -6,10 +6,7 @@
 \usage{
 \method{plot}{empirical_moment_reconstruction}(
   x,
-  tree = NULL,
-  trait = NULL,
   panels = NULL,
-  clades = NULL,
   colors = NULL,
   palette = "Dark 3",
   mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
@@ -38,15 +35,9 @@
 \arguments{
 \item{x}{An object of class \code{empirical_moment_reconstruction}.}
 
-\item{tree, trait}{Optional tree and observed tip traits. Both are required
-when \code{panels} contains \code{"tree"}.}
-
 \item{panels}{Character vector selecting \code{"tree"}, \code{"mean"}, and/or
-\code{"variance"}. Defaults to all available moment panels, plus the tree when
-\code{tree} and \code{trait} are supplied. Panels are drawn in canonical order.}
-
-\item{clades}{Optional clades to display. Tree plots use the clades stored in
-\code{x} by default.}
+\code{"variance"}. Defaults to every available panel. Panels are drawn in
+canonical order.}
 
 \item{colors, palette}{Clade colours or an HCL palette name.}
 
@@ -91,8 +82,9 @@ Plotting and layout metadata, invisibly.
 This is the single public plotting interface for reconstructions. It can
 display the phylogenetic tree with terminal trait bars, the reconstructed
 empirical mean, the reconstructed empirical variance, or any compatible
-combination. Shared graphical settings are inherited by the moment panels;
-panel-specific settings take precedence.
+combination. The tree, aligned tip trait and clades are read from \code{x}.
+Shared graphical settings are inherited by the moment panels; panel-specific
+settings take precedence.
 }
 \details{
 \code{mean_style} supports \code{ylim}, \code{halo_style}, \code{halo_alpha},

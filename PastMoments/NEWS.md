@@ -10,3 +10,6 @@
 * Consolidated reconstruction graphics into the standard `plot()` method,
   with selectable tree, mean, and variance panels and shared or panel-specific
   style lists. Removed the redundant exported plotting functions.
+* Reconstruction results are now self-contained list objects holding their
+  data, tree, aligned trait, clades, model, and calculation settings. `plot()`
+  reads these inputs directly from the result.
