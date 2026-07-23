@@ -1,37 +1,36 @@
 ## =============================================================================
-## Public curve functions
+## Private panel renderers
 ## =============================================================================
 
-#' Plot the reconstructed empirical mean
-#'
-#' The solid curve is the conditional expectation. Since the empirical mean is
-#' conditionally Gaussian, its median is identical to its expectation.
-#'
-#' @param x A reconstruction object containing `empirical_mean`.
-#' @param clades Optional clade names to display.
-#' @param colors,palette Clade colours or an HCL palette name. When no clade is
-#'   specified, black is used by default.
-#' @param interval How to draw an available conditional quantile interval.
-#' @param interval_probs Two available probabilities delimiting the interval.
-#' @param interval_alpha Transparency of a filled interval.
-#' @param halo_style Whether the filled interval is solid or hatched.
-#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
-#' @param hatched_outline Whether to outline a hatched region.
-#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
-#'   the hatched-region outline.
-#' @param time_start,xlim,ylim Displayed time and value ranges.
-#' @param xlab,ylab Axis labels.
-#' @param time_scale Whether time is measured from the root or before present.
-#' @param present_time Present time used for the reverse time scale.
-#' @param draw_x_axis Whether to draw the horizontal axis.
-#' @param bands,n_bands,band_color Optional alternating time bands.
-#' @param legend_pos Legend position, or `FALSE`.
-#' @param expectation_lwd Width of the expectation curve.
-#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
-#' @param ... Additional graphical arguments.
-#' @return An invisible list containing plotting metadata.
-#' @export
-plot_empirical_mean <- function(
+## Plot the reconstructed empirical mean
+##
+## The solid curve is the conditional expectation. Since the empirical mean is
+## conditionally Gaussian, its median is identical to its expectation.
+##
+## @param x A reconstruction object containing `empirical_mean`.
+## @param clades Optional clade names to display.
+## @param colors,palette Clade colours or an HCL palette name. When no clade is
+##   specified, black is used by default.
+## @param interval How to draw an available conditional quantile interval.
+## @param interval_probs Two available probabilities delimiting the interval.
+## @param interval_alpha Transparency of a filled interval.
+## @param halo_style Whether the filled interval is solid or hatched.
+## @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+## @param hatched_outline Whether to outline a hatched region.
+## @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+##   the hatched-region outline.
+## @param time_start,xlim,ylim Displayed time and value ranges.
+## @param xlab,ylab Axis labels.
+## @param time_scale Whether time is measured from the root or before present.
+## @param present_time Present time used for the reverse time scale.
+## @param draw_x_axis Whether to draw the horizontal axis.
+## @param bands,n_bands,band_color Optional alternating time bands.
+## @param legend_pos Legend position, or `FALSE`.
+## @param expectation_lwd Width of the expectation curve.
+## @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+## @param ... Additional graphical arguments.
+## @return An invisible list containing plotting metadata.
+ .plot_empirical_mean_panel <- function(
     x,
     clades = NULL,
     colors = NULL,
@@ -110,50 +109,48 @@ plot_empirical_mean <- function(
 
 
 
-#' Plot the empirical mean with expected empirical spread
-#'
-#' The envelope is the conditional empirical-mean expectation plus or minus a
-#' selected measure of expected empirical spread among lineages. It is not an
-#' uncertainty interval for the empirical mean. The historical default is the
-#' root expected empirical variance, `sqrt(E[V | data])`; `spread =
-#' "expected_sd"` instead uses the expected empirical standard deviation,
-#' `E[sqrt(V) | data]`. Jensen's inequality implies that the latter cannot be
-#' larger than the former.
-#'
-#' @param x A reconstruction object containing both empirical quantities.
-#' @param clades Optional clade names to display.
-#' @param colors,palette Clade colours or an HCL palette name.
-#' @param envelope How to draw the empirical-spread envelope.
-#' @param spread Quantity used as the empirical spread around the expected
-#'   empirical mean. `"sqrt_expected_variance"` preserves the historical
-#'   root expected empirical variance, `"expected_sd"` uses the expected
-#'   empirical standard deviation, and `"none"` suppresses the envelope.
-#' @param envelope_alpha Transparency of a filled envelope.
-#' @param halo_style Whether the filled envelope is solid or hatched.
-#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
-#' @param hatched_outline Whether to outline a hatched region.
-#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
-#'   the hatched-region outline.
-#' @param envelope_lwd,envelope_lty Style of envelope boundary lines.
-#' @param time_start,xlim,ylim Displayed time and value ranges.
-#' @param xlab,ylab Axis labels.
-#' @param time_scale Whether time is measured from the root or before present.
-#' @param present_time Present time used for the reverse time scale.
-#' @param draw_x_axis Whether to draw the horizontal axis.
-#' @param bands,n_bands,band_color Optional alternating time bands.
-#' @param legend_pos Legend position, or `FALSE`.
-#' @param spread_legend Whether to identify the empirical-spread envelope in a
-#'   separate legend. This legend explicitly distinguishes empirical spread
-#'   among lineages from uncertainty about the empirical mean.
-#' @param spread_legend_pos Position of the empirical-spread legend.
-#' @param expectation_lwd Width of the expectation curve.
-#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
-#' @param ylim_expand Relative expansion of an automatically computed y range.
-#' @param ... Additional graphical arguments.
-#' @return An invisible list containing plotting metadata and merged data.
-#' @rdname plot_empirical_mean
-#' @export
-plot_empirical_mean_with_empirical_sd <- function(
+## Plot the empirical mean with expected empirical spread
+##
+## The envelope is the conditional empirical-mean expectation plus or minus a
+## selected measure of expected empirical spread among lineages. It is not an
+## uncertainty interval for the empirical mean. The historical default is the
+## root expected empirical variance, `sqrt(E[V | data])`; `spread =
+## "expected_sd"` instead uses the expected empirical standard deviation,
+## `E[sqrt(V) | data]`. Jensen's inequality implies that the latter cannot be
+## larger than the former.
+##
+## @param x A reconstruction object containing both empirical quantities.
+## @param clades Optional clade names to display.
+## @param colors,palette Clade colours or an HCL palette name.
+## @param envelope How to draw the empirical-spread envelope.
+## @param spread Quantity used as the empirical spread around the expected
+##   empirical mean. `"sqrt_expected_variance"` preserves the historical
+##   root expected empirical variance, `"expected_sd"` uses the expected
+##   empirical standard deviation, and `"none"` suppresses the envelope.
+## @param envelope_alpha Transparency of a filled envelope.
+## @param halo_style Whether the filled envelope is solid or hatched.
+## @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+## @param hatched_outline Whether to outline a hatched region.
+## @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+##   the hatched-region outline.
+## @param envelope_lwd,envelope_lty Style of envelope boundary lines.
+## @param time_start,xlim,ylim Displayed time and value ranges.
+## @param xlab,ylab Axis labels.
+## @param time_scale Whether time is measured from the root or before present.
+## @param present_time Present time used for the reverse time scale.
+## @param draw_x_axis Whether to draw the horizontal axis.
+## @param bands,n_bands,band_color Optional alternating time bands.
+## @param legend_pos Legend position, or `FALSE`.
+## @param spread_legend Whether to identify the empirical-spread envelope in a
+##   separate legend. This legend explicitly distinguishes empirical spread
+##   among lineages from uncertainty about the empirical mean.
+## @param spread_legend_pos Position of the empirical-spread legend.
+## @param expectation_lwd Width of the expectation curve.
+## @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+## @param ylim_expand Relative expansion of an automatically computed y range.
+## @param ... Additional graphical arguments.
+## @return An invisible list containing plotting metadata and merged data.
+.plot_empirical_spread_panel <- function(
     x,
     clades = NULL,
     colors = NULL,
@@ -452,40 +449,39 @@ plot_empirical_mean_with_empirical_sd <- function(
     ))
 }
 
-#' Plot the reconstructed empirical variance
-#'
-#' The expectation is always shown. The median and an interquantile interval are
-#' shown only when the required variance quantiles are present.
-#'
-#' @param x A reconstruction object containing `empirical_variance`.
-#' @param clades Optional clade names to display.
-#' @param colors,palette Clade colours or an HCL palette name.
-#' @param interval How to draw an available quantile interval.
-#' @param interval_probs Two available probabilities delimiting the interval.
-#' @param interval_alpha Transparency of a filled interval.
-#' @param halo_style Whether the filled interval is solid or hatched.
-#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
-#' @param hatched_outline Whether to outline a hatched region.
-#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
-#'   the hatched-region outline.
-#' @param show_median Whether to draw an available median.
-#' @param time_start,xlim,ylim Displayed time and value ranges.
-#' @param xlab,ylab Axis labels.
-#' @param time_scale Whether time is measured from the root or before present.
-#' @param present_time Present time used for the reverse time scale.
-#' @param draw_x_axis Whether to draw the horizontal axis.
-#' @param bands,n_bands,band_color Optional alternating time bands.
-#' @param legend_pos Clade legend position, or `FALSE`. The redundant `all`
-#'   legend is omitted when no clade is specified.
-#' @param summary_legend Whether to display a legend for expectation and median.
-#' @param summary_legend_pos Position of the summary legend.
-#' @param expectation_lwd Width of the expectation curve.
-#' @param median_lwd,median_lty Style of the median curve.
-#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
-#' @param ... Additional graphical arguments.
-#' @return An invisible list containing plotting metadata.
-#' @export
-plot_empirical_variance <- function(
+## Plot the reconstructed empirical variance
+##
+## The expectation is always shown. The median and an interquantile interval are
+## shown only when the required variance quantiles are present.
+##
+## @param x A reconstruction object containing `empirical_variance`.
+## @param clades Optional clade names to display.
+## @param colors,palette Clade colours or an HCL palette name.
+## @param interval How to draw an available quantile interval.
+## @param interval_probs Two available probabilities delimiting the interval.
+## @param interval_alpha Transparency of a filled interval.
+## @param halo_style Whether the filled interval is solid or hatched.
+## @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+## @param hatched_outline Whether to outline a hatched region.
+## @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+##   the hatched-region outline.
+## @param show_median Whether to draw an available median.
+## @param time_start,xlim,ylim Displayed time and value ranges.
+## @param xlab,ylab Axis labels.
+## @param time_scale Whether time is measured from the root or before present.
+## @param present_time Present time used for the reverse time scale.
+## @param draw_x_axis Whether to draw the horizontal axis.
+## @param bands,n_bands,band_color Optional alternating time bands.
+## @param legend_pos Clade legend position, or `FALSE`. The redundant `all`
+##   legend is omitted when no clade is specified.
+## @param summary_legend Whether to display a legend for expectation and median.
+## @param summary_legend_pos Position of the summary legend.
+## @param expectation_lwd Width of the expectation curve.
+## @param median_lwd,median_lty Style of the median curve.
+## @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+## @param ... Additional graphical arguments.
+## @return An invisible list containing plotting metadata.
+.plot_empirical_variance_panel <- function(
     x,
     clades = NULL,
     colors = NULL,
@@ -572,40 +568,42 @@ plot_empirical_variance <- function(
 }
 
 
-#' Plot empirical mean and variance in aligned panels
-#'
-#' @param x A reconstruction object containing both empirical quantities.
-#' @param clades Optional clade names to display.
-#' @param colors,palette Clade colours or an HCL palette name.
-#' @param mean_interval,variance_interval Interval display modes.
-#' @param mean_interval_probs,variance_interval_probs Requested interval
-#'   probabilities for the two quantities.
-#' @param halo_style Common solid or hatched style for both intervals.
-#' @param mean_halo_style,variance_halo_style Panel-specific styles. An
-#'   explicitly supplied value takes priority over `halo_style`.
-#' @param halo_alpha Common transparency for both intervals.
-#' @param mean_halo_alpha,variance_halo_alpha Panel-specific transparencies. An
-#'   explicitly supplied value takes priority over `halo_alpha`.
-#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
-#' @param hatched_outline Whether to outline hatched regions.
-#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
-#'   hatched-region outlines.
-#' @param show_variance_median Whether to draw an available variance median.
-#' @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
-#' @param time_scale Whether time is measured from the root or before present.
-#' @param present_time Present time used for the reverse time scale.
-#' @param bands,n_bands,band_color Optional alternating time bands.
-#' @param legend_pos Clade legend position, or `FALSE`.
-#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
-#' @param panel_heights Relative heights of the mean and variance panels.
-#' @param ... Additional graphical arguments.
-#' @return An invisible list containing metadata for both panels.
-#' @export
-plot_empirical_moments <- function(
+## Plot empirical mean and variance in aligned panels
+##
+## @param x A reconstruction object containing both empirical quantities.
+## @param clades Optional clade names to display.
+## @param colors,palette Clade colours or an HCL palette name.
+## @param mean_interval,variance_interval Interval display modes.
+## @param mean_interval_probs,variance_interval_probs Requested interval
+##   probabilities for the two quantities.
+## @param halo_style Common solid or hatched style for both intervals.
+## @param mean_halo_style,variance_halo_style Panel-specific styles. An
+##   explicitly supplied value takes priority over `halo_style`.
+## @param halo_alpha Common transparency for both intervals.
+## @param mean_halo_alpha,variance_halo_alpha Panel-specific transparencies. An
+##   explicitly supplied value takes priority over `halo_alpha`.
+## @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+## @param hatched_outline Whether to outline hatched regions.
+## @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+##   hatched-region outlines.
+## @param show_variance_median Whether to draw an available variance median.
+## @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
+## @param time_scale Whether time is measured from the root or before present.
+## @param present_time Present time used for the reverse time scale.
+## @param bands,n_bands,band_color Optional alternating time bands.
+## @param legend_pos Clade legend position, or `FALSE`.
+## @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+## @param panel_heights Relative heights of the mean and variance panels.
+## @param ... Additional graphical arguments.
+## @return An invisible list containing metadata for both panels.
+.plot_empirical_moment_panels <- function(
     x,
     clades = NULL,
     colors = NULL,
     palette = "Dark 3",
+    mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
+    mean_spread = c("expected_sd", "sqrt_expected_variance", "none"),
+    mean_spread_legend = FALSE,
     mean_interval = c("ribbon", "lines", "both", "none"),
     variance_interval = c("ribbon", "lines", "both", "none"),
     mean_interval_probs = NULL,
@@ -624,6 +622,12 @@ plot_empirical_moments <- function(
     hatched_outline_lwd = 0.8,
     hatched_outline_alpha = 0.75,
     show_variance_median = TRUE,
+    mean_expectation_lwd = 2,
+    mean_envelope_lwd = 0.8,
+    mean_envelope_lty = 3,
+    variance_expectation_lwd = 2,
+    variance_median_lwd = 1.3,
+    variance_median_lty = 2,
     time_start = NULL,
     xlim = NULL,
     mean_ylim = NULL,
@@ -647,6 +651,8 @@ plot_empirical_moments <- function(
 
     .validate_reconstruction_plot_data(x)
     time_scale <- match.arg(time_scale)
+    mean_display <- match.arg(mean_display)
+    mean_spread <- match.arg(mean_spread)
     mean_interval <- match.arg(mean_interval)
     variance_interval <- match.arg(variance_interval)
     if (!is.null(halo_style)) {
@@ -702,38 +708,63 @@ plot_empirical_moments <- function(
     graphics::layout(matrix(c(1, 2), ncol = 1L), heights = panel_heights)
 
     graphics::par(mar = c(0, 4.2, 1.0, 0.8))
-    mean_info <- plot_empirical_mean(
-        x,
-        clades = clades,
-        colors = cols,
-        interval = mean_interval,
-        interval_probs = mean_interval_probs,
-        interval_alpha = mean_halo_alpha,
-        halo_style = mean_halo_style,
-        hatch_density = hatch_density,
-        hatch_angle = hatch_angle,
-        hatch_lwd = hatch_lwd,
-        hatched_outline = hatched_outline,
-        hatched_outline_lty = hatched_outline_lty,
-        hatched_outline_lwd = hatched_outline_lwd,
-        hatched_outline_alpha = hatched_outline_alpha,
-        time_start = time_start,
-        xlim = xlim,
-        ylim = mean_ylim,
-        time_scale = time_scale,
-        present_time = present_time,
-        draw_x_axis = FALSE,
-        bands = bands,
-        band_color = band_color,
-        legend_pos = legend_pos,
-        cex.lab = cex.lab,
-        cex.axis = cex.axis,
-        cex.legend = cex.legend,
-        ...
-    )
+    if (mean_display == "empirical_sd") {
+        mean_info <- .plot_empirical_spread_panel(
+            x,
+            clades = clades, colors = cols,
+            envelope = mean_interval, spread = mean_spread,
+            spread_legend = mean_spread_legend,
+            envelope_alpha = mean_halo_alpha,
+            envelope_lwd = mean_envelope_lwd,
+            envelope_lty = mean_envelope_lty,
+            expectation_lwd = mean_expectation_lwd,
+            halo_style = mean_halo_style,
+            hatch_density = hatch_density, hatch_angle = hatch_angle,
+            hatch_lwd = hatch_lwd, hatched_outline = hatched_outline,
+            hatched_outline_lty = hatched_outline_lty,
+            hatched_outline_lwd = hatched_outline_lwd,
+            hatched_outline_alpha = hatched_outline_alpha,
+            time_start = time_start, xlim = xlim, ylim = mean_ylim,
+            time_scale = time_scale, present_time = present_time,
+            draw_x_axis = FALSE, bands = bands, band_color = band_color,
+            legend_pos = legend_pos, cex.lab = cex.lab,
+            cex.axis = cex.axis, cex.legend = cex.legend, ...
+        )
+    } else {
+        mean_info <- .plot_empirical_mean_panel(
+            x,
+            clades = clades,
+            colors = cols,
+            interval = if (mean_display == "expectation") "none" else mean_interval,
+            interval_probs = mean_interval_probs,
+            interval_alpha = mean_halo_alpha,
+            expectation_lwd = mean_expectation_lwd,
+            halo_style = mean_halo_style,
+            hatch_density = hatch_density,
+            hatch_angle = hatch_angle,
+            hatch_lwd = hatch_lwd,
+            hatched_outline = hatched_outline,
+            hatched_outline_lty = hatched_outline_lty,
+            hatched_outline_lwd = hatched_outline_lwd,
+            hatched_outline_alpha = hatched_outline_alpha,
+            time_start = time_start,
+            xlim = xlim,
+            ylim = mean_ylim,
+            time_scale = time_scale,
+            present_time = present_time,
+            draw_x_axis = FALSE,
+            bands = bands,
+            band_color = band_color,
+            legend_pos = legend_pos,
+            cex.lab = cex.lab,
+            cex.axis = cex.axis,
+            cex.legend = cex.legend,
+            ...
+        )
+    }
 
     graphics::par(mar = c(4.2, 4.2, 0, 0.8))
-    variance_info <- plot_empirical_variance(
+    variance_info <- .plot_empirical_variance_panel(
         x,
         clades = clades,
         colors = cols,
@@ -749,6 +780,9 @@ plot_empirical_moments <- function(
         hatched_outline_lwd = hatched_outline_lwd,
         hatched_outline_alpha = hatched_outline_alpha,
         show_median = show_variance_median,
+        expectation_lwd = variance_expectation_lwd,
+        median_lwd = variance_median_lwd,
+        median_lty = variance_median_lty,
         time_start = time_start,
         xlim = xlim,
         ylim = variance_ylim,
@@ -994,58 +1028,58 @@ plot_empirical_moments <- function(
 ## Tree + trait + reconstruction figure
 ## =============================================================================
 
-#' Plot the tree, tip traits, and reconstructed empirical moments
-#'
-#' @param x A reconstruction object.
-#' @param tree The rooted phylogenetic tree used for reconstruction.
-#' @param trait Observed tip values.
-#' @param clades Clades to colour; by default, those stored in `x`.
-#' @param colors,palette Clade colours or an HCL palette name.
-#' @param include_stem Whether to colour the stem ancestral to a focal crown.
-#' @param other_edge_color,other_tip_color Colours outside focal clades.
-#' @param overlap_color,overlap_policy Display of overlapping memberships.
-#' @param mean_display Whether the mean panel shows conditional quantiles or
-#'   expected empirical spread.
-#' @param mean_spread Which empirical-spread quantity to use when
-#'   `mean_display = "empirical_sd"`. The historical default is
-#'   `"sqrt_expected_variance"`.
-#' @param mean_spread_legend Whether to add an explicit legend identifying the
-#'   spread as variation among lineages rather than uncertainty about the mean.
-#' @param show_variance_panel Whether to include the variance panel.
-#' @param mean_interval,variance_interval Interval display modes.
-#' @param mean_interval_probs,variance_interval_probs Requested interval
-#'   probabilities.
-#' @param halo_style Common solid or hatched style for both moment panels.
-#' @param mean_halo_style,variance_halo_style Panel-specific styles. An
-#'   explicitly supplied value takes priority over `halo_style`.
-#' @param halo_alpha Common transparency for both moment panels.
-#' @param mean_halo_alpha,variance_halo_alpha Panel-specific transparencies. An
-#'   explicitly supplied value takes priority over `halo_alpha`.
-#' @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
-#' @param hatched_outline Whether to outline hatched regions.
-#' @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
-#'   hatched-region outlines.
-#' @param show_variance_median Whether to draw an available variance median.
-#' @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
-#' @param time_scale Whether time is measured from the root or before present.
-#' @param present_time Present time used for the reverse time scale.
-#' @param bands,n_bands,band_color Optional alternating time bands.
-#' @param tree_lwd,trait_lwd Widths of tree edges and terminal trait bars.
-#' @param trait_axis Whether to draw the trait-value axis.
-#' @param trait_axis_label Label for the trait-value axis, or `NULL` for none.
-#' @param legend_pos Clade legend position, or `FALSE`.
-#' @param cex.lab,cex.axis,cex.legend Text scaling parameters.
-#' @param tree_fraction Optional fraction of figure height assigned to the tree.
-#' @param tree_height,moment_height Relative heights when `tree_fraction` is
-#'   `NULL`.
-#' @param left_margin,right_margin Panel margins.
-#' @param ... Additional arguments forwarded to the moment-panel functions.
-#' @return An invisible list containing plotting and layout metadata.
-#' @export
-plot_empirical_moments_with_tree <- function(
+## Plot the tree, tip traits, and reconstructed empirical moments
+##
+## @param x A reconstruction object.
+## @param tree The rooted phylogenetic tree used for reconstruction.
+## @param trait Observed tip values.
+## @param clades Clades to colour; by default, those stored in `x`.
+## @param colors,palette Clade colours or an HCL palette name.
+## @param include_stem Whether to colour the stem ancestral to a focal crown.
+## @param other_edge_color,other_tip_color Colours outside focal clades.
+## @param overlap_color,overlap_policy Display of overlapping memberships.
+## @param mean_display Whether the mean panel shows conditional quantiles or
+##   expected empirical spread.
+## @param mean_spread Which empirical-spread quantity to use when
+##   `mean_display = "empirical_sd"`. The historical default is
+##   `"sqrt_expected_variance"`.
+## @param mean_spread_legend Whether to add an explicit legend identifying the
+##   spread as variation among lineages rather than uncertainty about the mean.
+## @param show_variance_panel Whether to include the variance panel.
+## @param mean_interval,variance_interval Interval display modes.
+## @param mean_interval_probs,variance_interval_probs Requested interval
+##   probabilities.
+## @param halo_style Common solid or hatched style for both moment panels.
+## @param mean_halo_style,variance_halo_style Panel-specific styles. An
+##   explicitly supplied value takes priority over `halo_style`.
+## @param halo_alpha Common transparency for both moment panels.
+## @param mean_halo_alpha,variance_halo_alpha Panel-specific transparencies. An
+##   explicitly supplied value takes priority over `halo_alpha`.
+## @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
+## @param hatched_outline Whether to outline hatched regions.
+## @param hatched_outline_lty,hatched_outline_lwd,hatched_outline_alpha Style of
+##   hatched-region outlines.
+## @param show_variance_median Whether to draw an available variance median.
+## @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
+## @param time_scale Whether time is measured from the root or before present.
+## @param present_time Present time used for the reverse time scale.
+## @param bands,n_bands,band_color Optional alternating time bands.
+## @param tree_lwd,trait_lwd Widths of tree edges and terminal trait bars.
+## @param trait_axis Whether to draw the trait-value axis.
+## @param trait_axis_label Label for the trait-value axis, or `NULL` for none.
+## @param legend_pos Clade legend position, or `FALSE`.
+## @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+## @param tree_fraction Optional fraction of figure height assigned to the tree.
+## @param tree_height,moment_height Relative heights when `tree_fraction` is
+##   `NULL`.
+## @param left_margin,right_margin Panel margins.
+## @param ... Additional arguments forwarded to the moment-panel functions.
+## @return An invisible list containing plotting and layout metadata.
+.plot_reconstruction_with_tree <- function(
     x,
     tree,
     trait,
+    panels = c("tree", "mean", "variance"),
     clades = NULL,
     colors = NULL,
     palette = "Dark 3",
@@ -1054,10 +1088,9 @@ plot_empirical_moments_with_tree <- function(
     other_tip_color = "grey50",
     overlap_color = "black",
     overlap_policy = c("mixed", "first", "last"),
-    mean_display = c("conditional_quantiles", "empirical_sd"),
-    mean_spread = c("sqrt_expected_variance", "expected_sd", "none"),
+    mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
+    mean_spread = c("expected_sd", "sqrt_expected_variance", "none"),
     mean_spread_legend = FALSE,
-    show_variance_panel = TRUE,
     mean_interval = c("ribbon", "lines", "both", "none"),
     variance_interval = c("ribbon", "lines", "both", "none"),
     mean_interval_probs = NULL,
@@ -1076,6 +1109,12 @@ plot_empirical_moments_with_tree <- function(
     hatched_outline_lwd = 0.8,
     hatched_outline_alpha = 0.75,
     show_variance_median = TRUE,
+    mean_expectation_lwd = 2,
+    mean_envelope_lwd = 0.8,
+    mean_envelope_lty = 3,
+    variance_expectation_lwd = 2,
+    variance_median_lwd = 1.3,
+    variance_median_lty = 2,
     time_start = NULL,
     xlim = NULL,
     mean_ylim = NULL,
@@ -1115,6 +1154,13 @@ plot_empirical_moments_with_tree <- function(
     }
     trait <- .align_trait_to_tree(tree, trait, "trait")
 
+    panels <- unique(as.character(panels))
+    if (length(panels) == 0L || anyNA(panels) ||
+        any(!panels %in% c("tree", "mean", "variance")) ||
+        !"tree" %in% panels) {
+        stop("Tree layouts require panels containing 'tree' and optionally 'mean' or 'variance'.")
+    }
+
     overlap_policy <- match.arg(overlap_policy)
     mean_display <- match.arg(mean_display)
     mean_spread <- match.arg(mean_spread)
@@ -1152,10 +1198,6 @@ plot_empirical_moments_with_tree <- function(
         variance_halo_alpha > 1) {
         stop("variance_halo_alpha must be a finite scalar in [0, 1].")
     }
-    if (!is.logical(show_variance_panel) || length(show_variance_panel) != 1L ||
-        is.na(show_variance_panel)) {
-        stop("show_variance_panel must be TRUE or FALSE.")
-    }
     if (!is.null(trait_axis_label) &&
         (!is.character(trait_axis_label) || length(trait_axis_label) != 1L ||
          is.na(trait_axis_label))) {
@@ -1163,21 +1205,26 @@ plot_empirical_moments_with_tree <- function(
     }
 
     quantities <- unique(as.character(x$quantity))
-    has_mean <- "empirical_mean" %in% quantities
-    has_variance <- "empirical_variance" %in% quantities
+    has_mean <- "mean" %in% panels && "empirical_mean" %in% quantities
+    has_variance <- "variance" %in% panels &&
+        "empirical_variance" %in% quantities
 
-    if (!has_mean && !has_variance) {
+    if (length(quantities) == 0L) {
         stop("x contains no plottable empirical quantity.")
     }
-    if (mean_display == "empirical_sd" && (!has_mean || !has_variance)) {
+    if (has_mean && mean_display == "empirical_sd" &&
+        !all(c("empirical_mean", "empirical_variance") %in% quantities)) {
         stop(
             "mean_display = 'empirical_sd' requires both empirical_mean and ",
             "empirical_variance in x."
         )
     }
-    plot_variance <- has_variance && isTRUE(show_variance_panel)
-    if (!has_mean && !plot_variance) {
-        stop("No moment panel remains to be plotted.")
+    plot_variance <- has_variance
+    if ("mean" %in% panels && !has_mean) {
+        stop("The requested mean panel is absent from x.")
+    }
+    if ("variance" %in% panels && !has_variance) {
+        stop("The requested variance panel is absent from x.")
     }
 
     stored_clades <- attr(x, "clades")
@@ -1236,7 +1283,9 @@ plot_empirical_moments_with_tree <- function(
     n_moment_panels <- as.integer(has_mean) + as.integer(plot_variance)
     n_rows <- 1L + n_moment_panels
 
-    if (is.null(tree_fraction)) {
+    if (n_moment_panels == 0L) {
+        layout_heights <- tree_height
+    } else if (is.null(tree_fraction)) {
         layout_heights <- c(tree_height, rep(moment_height, n_moment_panels))
     } else {
         if (!is.numeric(tree_fraction) || length(tree_fraction) != 1L ||
@@ -1251,8 +1300,10 @@ plot_empirical_moments_with_tree <- function(
 
     layout_matrix <- matrix(0L, nrow = n_rows, ncol = 2L)
     layout_matrix[1L, ] <- c(1L, 2L)
-    panel_ids <- seq.int(3L, length.out = n_moment_panels)
-    layout_matrix[seq.int(2L, n_rows), 1L] <- panel_ids
+    if (n_moment_panels > 0L) {
+        panel_ids <- seq.int(3L, length.out = n_moment_panels)
+        layout_matrix[seq.int(2L, n_rows), 1L] <- panel_ids
+    }
 
     oldpar <- graphics::par(no.readonly = TRUE)
     on.exit({
@@ -1351,7 +1402,7 @@ plot_empirical_moments_with_tree <- function(
         )
 
         if (mean_display == "empirical_sd") {
-            mean_info <- plot_empirical_mean_with_empirical_sd(
+            mean_info <- .plot_empirical_spread_panel(
                 x,
                 clades = clade_names,
                 colors = cols,
@@ -1359,6 +1410,9 @@ plot_empirical_moments_with_tree <- function(
                 spread = mean_spread,
                 spread_legend = mean_spread_legend,
                 envelope_alpha = mean_halo_alpha,
+                envelope_lwd = mean_envelope_lwd,
+                envelope_lty = mean_envelope_lty,
+                expectation_lwd = mean_expectation_lwd,
                 halo_style = mean_halo_style,
                 hatch_density = hatch_density,
                 hatch_angle = hatch_angle,
@@ -1382,13 +1436,14 @@ plot_empirical_moments_with_tree <- function(
                 ...
             )
         } else {
-            mean_info <- plot_empirical_mean(
+            mean_info <- .plot_empirical_mean_panel(
                 x,
                 clades = clade_names,
                 colors = cols,
-                interval = mean_interval,
+                interval = if (mean_display == "expectation") "none" else mean_interval,
                 interval_probs = mean_interval_probs,
                 interval_alpha = mean_halo_alpha,
+                expectation_lwd = mean_expectation_lwd,
                 halo_style = mean_halo_style,
                 hatch_density = hatch_density,
                 hatch_angle = hatch_angle,
@@ -1421,7 +1476,7 @@ plot_empirical_moments_with_tree <- function(
             mar = c(if (is_last) 4.2 else 0., left_margin, 0., right_margin)
         )
 
-        variance_info <- plot_empirical_variance(
+        variance_info <- .plot_empirical_variance_panel(
             x,
             clades = clade_names,
             colors = cols,
@@ -1437,6 +1492,9 @@ plot_empirical_moments_with_tree <- function(
             hatched_outline_lwd = hatched_outline_lwd,
             hatched_outline_alpha = hatched_outline_alpha,
             show_median = show_variance_median,
+            expectation_lwd = variance_expectation_lwd,
+            median_lwd = variance_median_lwd,
+            median_lty = variance_median_lty,
             time_start = time_start,
             xlim = xlim,
             ylim = variance_ylim,
@@ -1464,12 +1522,15 @@ plot_empirical_moments_with_tree <- function(
         trait_axis_label = trait_axis_label,
         clade_legend_pos = clade_legend_pos,
         layout_heights = layout_heights,
-        tree_fraction = if (is.null(tree_fraction)) {
+        tree_fraction = if (n_moment_panels == 0L) {
+            1
+        } else if (is.null(tree_fraction)) {
             layout_heights[1L] / sum(layout_heights)
         } else {
             tree_fraction
         },
         bands = bands,
+        panels = panels,
         halo_style = c(mean = mean_halo_style, variance = variance_halo_style),
         halo_alpha = c(mean = mean_halo_alpha, variance = variance_halo_alpha),
         mean = mean_info,
@@ -1484,27 +1545,280 @@ plot_empirical_moments_with_tree <- function(
 
 #' Plot an empirical-moment reconstruction
 #'
-#' Dispatches to the mean, variance, or combined-panel plotting function
-#' according to the quantities contained in `x`.
+#' This is the single public plotting interface for reconstructions. It can
+#' display the phylogenetic tree with terminal trait bars, the reconstructed
+#' empirical mean, the reconstructed empirical variance, or any compatible
+#' combination. Shared graphical settings are inherited by the moment panels;
+#' panel-specific settings take precedence.
 #'
 #' @param x An object of class `empirical_moment_reconstruction`.
-#' @param ... Additional arguments passed to the selected plotting function.
-#' @return Plotting metadata, invisibly.
+#' @param tree,trait Optional tree and observed tip traits. Both are required
+#'   when `panels` contains `"tree"`.
+#' @param panels Character vector selecting `"tree"`, `"mean"`, and/or
+#'   `"variance"`. Defaults to all available moment panels, plus the tree when
+#'   `tree` and `trait` are supplied. Panels are drawn in canonical order.
+#' @param clades Optional clades to display. Tree plots use the clades stored in
+#'   `x` by default.
+#' @param colors,palette Clade colours or an HCL palette name.
+#' @param mean_display Mean-panel content: conditional quantiles, expected
+#'   empirical spread, or the expectation curve alone.
+#' @param mean_spread Spread used when `mean_display = "empirical_sd"`.
+#' @param mean_spread_legend Whether to identify empirical spread explicitly.
+#' @param mean_interval,variance_interval Interval display modes.
+#' @param mean_interval_probs,variance_interval_probs Requested interval
+#'   probabilities.
+#' @param show_variance_median Whether to draw an available variance median.
+#' @param common_style Named list of graphical settings inherited by both
+#'   moment panels. Supported names include `halo_style`, `halo_alpha`, hatch
+#'   and outline settings, `expectation_lwd`, and text scaling settings.
+#' @param mean_style,variance_style,tree_style Named lists of panel-specific
+#'   graphical settings. See Details.
+#' @param time_start,xlim Displayed time range.
+#' @param time_scale Whether time is measured from the root or before present.
+#' @param present_time Present time used for the reverse time scale.
+#' @param bands,n_bands,band_color Optional alternating time bands.
+#' @param legend_pos Clade legend position, or `FALSE`.
+#' @param ... Additional low-level graphical arguments forwarded to moment
+#'   panels.
+#' @return Plotting and layout metadata, invisibly.
+#' @details `mean_style` supports `ylim`, `halo_style`, `halo_alpha`,
+#'   `expectation_lwd`, `envelope_lwd`, `envelope_lty`, and `ylim_expand`.
+#'   `variance_style` supports `ylim`, `halo_style`, `halo_alpha`,
+#'   `expectation_lwd`, `median_lwd`, and `median_lty`. `tree_style` supports
+#'   edge and trait widths, trait-axis settings, relative panel heights,
+#'   margins, stem colouring, and overlap colours/policy. Unknown style names
+#'   are rejected.
 #' @rdname plot.empirical_moment_reconstruction
 #' @export
-plot.empirical_moment_reconstruction <- function(x, ...) {
+plot.empirical_moment_reconstruction <- function(
+    x,
+    tree = NULL,
+    trait = NULL,
+    panels = NULL,
+    clades = NULL,
+    colors = NULL,
+    palette = "Dark 3",
+    mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
+    mean_spread = c("expected_sd", "sqrt_expected_variance", "none"),
+    mean_spread_legend = FALSE,
+    mean_interval = c("ribbon", "lines", "both", "none"),
+    variance_interval = c("ribbon", "lines", "both", "none"),
+    mean_interval_probs = NULL,
+    variance_interval_probs = NULL,
+    show_variance_median = TRUE,
+    common_style = list(),
+    mean_style = list(),
+    variance_style = list(),
+    tree_style = list(),
+    time_start = NULL,
+    xlim = NULL,
+    time_scale = c("from_root", "before_present"),
+    present_time = NULL,
+    bands = NULL,
+    n_bands = 0L,
+    band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    legend_pos = "topright",
+    ...
+) {
     .validate_reconstruction_plot_data(x)
     quantities <- unique(as.character(x$quantity))
 
-    if (setequal(quantities, c("empirical_mean", "empirical_variance"))) {
-        return(plot_empirical_moments(x, ...))
+    mean_display <- match.arg(mean_display)
+    mean_spread <- match.arg(mean_spread)
+    mean_interval <- match.arg(mean_interval)
+    variance_interval <- match.arg(variance_interval)
+    time_scale <- match.arg(time_scale)
+
+    has_tree_inputs <- !is.null(tree) || !is.null(trait)
+    if (xor(is.null(tree), is.null(trait))) {
+        stop("tree and trait must be supplied together.")
     }
-    if (identical(quantities, "empirical_mean")) {
-        return(plot_empirical_mean(x, ...))
+    available <- c(
+        if (has_tree_inputs) "tree",
+        if ("empirical_mean" %in% quantities) "mean",
+        if ("empirical_variance" %in% quantities) "variance"
+    )
+    if (is.null(panels)) {
+        panels <- available
     }
-    if (identical(quantities, "empirical_variance")) {
-        return(plot_empirical_variance(x, ...))
+    panels <- unique(as.character(panels))
+    if (length(panels) == 0L || anyNA(panels) ||
+        any(!panels %in% c("tree", "mean", "variance"))) {
+        stop("panels must select at least one of 'tree', 'mean', or 'variance'.")
+    }
+    unavailable <- setdiff(panels, available)
+    if (length(unavailable) > 0L) {
+        stop("Requested panel is unavailable: ", paste(unavailable, collapse = ", "))
     }
 
-    stop("x contains an unsupported combination of quantities.")
+    style_lists <- list(
+        common_style = common_style, mean_style = mean_style,
+        variance_style = variance_style, tree_style = tree_style
+    )
+    for (nm in names(style_lists)) {
+        value <- style_lists[[nm]]
+        if (!is.list(value) || is.null(names(value)) && length(value) > 0L ||
+            any(names(value) == "")) {
+            stop(nm, " must be a named list.")
+        }
+    }
+    common_allowed <- c(
+        "halo_style", "halo_alpha", "hatch_density", "hatch_angle",
+        "hatch_lwd", "hatched_outline", "hatched_outline_lty",
+        "hatched_outline_lwd", "hatched_outline_alpha", "expectation_lwd",
+        "cex.lab", "cex.axis", "cex.legend"
+    )
+    mean_allowed <- c("halo_style", "halo_alpha", "ylim", "expectation_lwd",
+                      "envelope_lwd", "envelope_lty", "ylim_expand")
+    variance_allowed <- c("halo_style", "halo_alpha", "ylim",
+                          "expectation_lwd", "median_lwd", "median_lty")
+    tree_allowed <- c(
+        "tree_lwd", "trait_lwd", "trait_axis", "trait_axis_label",
+        "tree_fraction", "tree_height", "moment_height", "left_margin",
+        "right_margin", "include_stem", "other_edge_color", "other_tip_color",
+        "overlap_color", "overlap_policy"
+    )
+    allowed <- list(common_style = common_allowed, mean_style = mean_allowed,
+                    variance_style = variance_allowed, tree_style = tree_allowed)
+    for (nm in names(style_lists)) {
+        unknown <- setdiff(names(style_lists[[nm]]), allowed[[nm]])
+        if (length(unknown) > 0L) {
+            stop("Unknown ", nm, " setting: ", paste(unknown, collapse = ", "))
+        }
+    }
+
+    common_defaults <- list(
+        halo_style = "solid", halo_alpha = 0.14, hatch_density = 18,
+        hatch_angle = 45, hatch_lwd = 0.7, hatched_outline = TRUE,
+        hatched_outline_lty = 2, hatched_outline_lwd = 0.8,
+        hatched_outline_alpha = 0.75, expectation_lwd = 2,
+        cex.lab = 1.35, cex.axis = 1, cex.legend = 1
+    )
+    common <- utils::modifyList(common_defaults, common_style)
+    mean <- utils::modifyList(
+        c(common, list(ylim = NULL, envelope_lwd = 0.8,
+                       envelope_lty = 3, ylim_expand = 0.06)),
+        mean_style
+    )
+    variance <- utils::modifyList(
+        c(common, list(ylim = NULL, median_lwd = 1.3, median_lty = 2)),
+        variance_style
+    )
+    tree_defaults <- list(
+        tree_lwd = 1, trait_lwd = 1, trait_axis = TRUE,
+        trait_axis_label = "Trait value", tree_fraction = NULL,
+        tree_height = 1.2, moment_height = 1.1, left_margin = 4.2,
+        right_margin = 0.6, include_stem = FALSE,
+        other_edge_color = "grey80", other_tip_color = "grey50",
+        overlap_color = "black", overlap_policy = "mixed"
+    )
+    tree_options <- utils::modifyList(tree_defaults, tree_style)
+
+    base_args <- list(
+        x = x, clades = clades, colors = colors, palette = palette,
+        time_start = time_start, xlim = xlim, time_scale = time_scale,
+        present_time = present_time, bands = bands, n_bands = n_bands,
+        band_color = band_color, legend_pos = legend_pos,
+        hatch_density = common$hatch_density, hatch_angle = common$hatch_angle,
+        hatch_lwd = common$hatch_lwd,
+        hatched_outline = common$hatched_outline,
+        hatched_outline_lty = common$hatched_outline_lty,
+        hatched_outline_lwd = common$hatched_outline_lwd,
+        hatched_outline_alpha = common$hatched_outline_alpha,
+        cex.lab = common$cex.lab, cex.axis = common$cex.axis,
+        cex.legend = common$cex.legend
+    )
+
+    if ("tree" %in% panels) {
+        args <- c(base_args, list(
+            tree = tree, trait = trait, panels = panels,
+            mean_display = mean_display, mean_spread = mean_spread,
+            mean_spread_legend = mean_spread_legend,
+            mean_interval = mean_interval, variance_interval = variance_interval,
+            mean_interval_probs = mean_interval_probs,
+            variance_interval_probs = variance_interval_probs,
+            mean_halo_style = mean$halo_style,
+            variance_halo_style = variance$halo_style,
+            mean_halo_alpha = mean$halo_alpha,
+            variance_halo_alpha = variance$halo_alpha,
+            show_variance_median = show_variance_median,
+            mean_expectation_lwd = mean$expectation_lwd,
+            mean_envelope_lwd = mean$envelope_lwd,
+            mean_envelope_lty = mean$envelope_lty,
+            variance_expectation_lwd = variance$expectation_lwd,
+            variance_median_lwd = variance$median_lwd,
+            variance_median_lty = variance$median_lty,
+            mean_ylim = mean$ylim, variance_ylim = variance$ylim,
+            tree_lwd = tree_options$tree_lwd,
+            trait_lwd = tree_options$trait_lwd,
+            trait_axis = tree_options$trait_axis,
+            trait_axis_label = tree_options$trait_axis_label,
+            tree_fraction = tree_options$tree_fraction,
+            tree_height = tree_options$tree_height,
+            moment_height = tree_options$moment_height,
+            left_margin = tree_options$left_margin,
+            right_margin = tree_options$right_margin,
+            include_stem = tree_options$include_stem,
+            other_edge_color = tree_options$other_edge_color,
+            other_tip_color = tree_options$other_tip_color,
+            overlap_color = tree_options$overlap_color,
+            overlap_policy = tree_options$overlap_policy
+        ), list(...))
+        return(do.call(.plot_reconstruction_with_tree, args))
+    }
+
+    if (setequal(panels, c("mean", "variance"))) {
+        args <- c(base_args, list(
+            mean_display = mean_display, mean_spread = mean_spread,
+            mean_spread_legend = mean_spread_legend,
+            mean_interval = mean_interval, variance_interval = variance_interval,
+            mean_interval_probs = mean_interval_probs,
+            variance_interval_probs = variance_interval_probs,
+            mean_halo_style = mean$halo_style,
+            variance_halo_style = variance$halo_style,
+            mean_halo_alpha = mean$halo_alpha,
+            variance_halo_alpha = variance$halo_alpha,
+            show_variance_median = show_variance_median,
+            mean_expectation_lwd = mean$expectation_lwd,
+            mean_envelope_lwd = mean$envelope_lwd,
+            mean_envelope_lty = mean$envelope_lty,
+            variance_expectation_lwd = variance$expectation_lwd,
+            variance_median_lwd = variance$median_lwd,
+            variance_median_lty = variance$median_lty,
+            mean_ylim = mean$ylim, variance_ylim = variance$ylim
+        ), list(...))
+        return(do.call(.plot_empirical_moment_panels, args))
+    }
+
+    if (identical(panels, "mean")) {
+        args <- c(base_args, list(
+            interval = if (mean_display == "expectation") "none" else mean_interval,
+            interval_probs = mean_interval_probs, interval_alpha = mean$halo_alpha,
+            halo_style = mean$halo_style, ylim = mean$ylim,
+            expectation_lwd = mean$expectation_lwd
+        ), list(...))
+        if (mean_display == "empirical_sd") {
+            args$interval <- NULL
+            args$interval_probs <- NULL
+            args$interval_alpha <- NULL
+            args$envelope <- mean_interval
+            args$spread <- mean_spread
+            args$spread_legend <- mean_spread_legend
+            args$envelope_alpha <- mean$halo_alpha
+            args$envelope_lwd <- mean$envelope_lwd
+            args$envelope_lty <- mean$envelope_lty
+            args$ylim_expand <- mean$ylim_expand
+            return(do.call(.plot_empirical_spread_panel, args))
+        }
+        return(do.call(.plot_empirical_mean_panel, args))
+    }
+
+    args <- c(base_args, list(
+        interval = variance_interval, interval_probs = variance_interval_probs,
+        interval_alpha = variance$halo_alpha, halo_style = variance$halo_style,
+        show_median = show_variance_median, ylim = variance$ylim,
+        expectation_lwd = variance$expectation_lwd,
+        median_lwd = variance$median_lwd, median_lty = variance$median_lty
+    ), list(...))
+    do.call(.plot_empirical_variance_panel, args)
 }

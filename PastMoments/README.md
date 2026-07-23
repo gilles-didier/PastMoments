@@ -80,16 +80,35 @@ plot retains the root expected empirical variance by default. Select the new
 quantity explicitly with:
 
 ```r
-plot_empirical_mean_with_empirical_sd(
+plot(
     result,
-    spread = "expected_sd",
-    spread_legend = TRUE
+    panels = "mean",
+    mean_display = "empirical_sd",
+    mean_spread = "expected_sd",
+    mean_spread_legend = TRUE
 )
 ```
 
 This envelope describes expected empirical spread among contemporaneous
 lineages. It is not an uncertainty interval for the empirical mean. Use
-`spread = "none"` to suppress it.
+`mean_spread = "none"` to suppress it.
+
+All reconstruction graphics use the standard `plot()` method. Panels can be
+selected explicitly and combined with the tree and observed tip traits:
+
+```r
+plot(result, panels = "variance")
+plot(
+    result,
+    tree = tree,
+    trait = trait,
+    panels = c("tree", "mean", "variance")
+)
+```
+
+Common moment-panel aesthetics are supplied through `common_style`; values in
+`mean_style` and `variance_style` override them for one panel. Tree-specific
+settings belong in `tree_style`.
 
 Selected non-contemporaneous tips can be aligned before reconstruction by
 changing only their terminal branches:

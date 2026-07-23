@@ -7,3 +7,6 @@
 * Optional quadratic-form quantiles and clade-aware plotting functions.
 * Added deterministic reconstruction of the expected empirical standard
   deviation, Jensen diagnostics, and selectable empirical-spread envelopes.
+* Consolidated reconstruction graphics into the standard `plot()` method,
+  with selectable tree, mean, and variance panels and shared or panel-specific
+  style lists. Removed the redundant exported plotting functions.

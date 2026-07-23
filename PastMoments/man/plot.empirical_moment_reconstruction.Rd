@@ -4,17 +4,102 @@
 \alias{plot.empirical_moment_reconstruction}
 \title{Plot an empirical-moment reconstruction}
 \usage{
-\method{plot}{empirical_moment_reconstruction}(x, ...)
+\method{plot}{empirical_moment_reconstruction}(
+  x,
+  tree = NULL,
+  trait = NULL,
+  panels = NULL,
+  clades = NULL,
+  colors = NULL,
+  palette = "Dark 3",
+  mean_display = c("conditional_quantiles", "empirical_sd", "expectation"),
+  mean_spread = c("expected_sd", "sqrt_expected_variance", "none"),
+  mean_spread_legend = FALSE,
+  mean_interval = c("ribbon", "lines", "both", "none"),
+  variance_interval = c("ribbon", "lines", "both", "none"),
+  mean_interval_probs = NULL,
+  variance_interval_probs = NULL,
+  show_variance_median = TRUE,
+  common_style = list(),
+  mean_style = list(),
+  variance_style = list(),
+  tree_style = list(),
+  time_start = NULL,
+  xlim = NULL,
+  time_scale = c("from_root", "before_present"),
+  present_time = NULL,
+  bands = NULL,
+  n_bands = 0L,
+  band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
+  legend_pos = "topright",
+  ...
+)
 }
 \arguments{
 \item{x}{An object of class \code{empirical_moment_reconstruction}.}
 
-\item{...}{Additional arguments passed to the selected plotting function.}
+\item{tree, trait}{Optional tree and observed tip traits. Both are required
+when \code{panels} contains \code{"tree"}.}
+
+\item{panels}{Character vector selecting \code{"tree"}, \code{"mean"}, and/or
+\code{"variance"}. Defaults to all available moment panels, plus the tree when
+\code{tree} and \code{trait} are supplied. Panels are drawn in canonical order.}
+
+\item{clades}{Optional clades to display. Tree plots use the clades stored in
+\code{x} by default.}
+
+\item{colors, palette}{Clade colours or an HCL palette name.}
+
+\item{mean_display}{Mean-panel content: conditional quantiles, expected
+empirical spread, or the expectation curve alone.}
+
+\item{mean_spread}{Spread used when \code{mean_display = "empirical_sd"}.}
+
+\item{mean_spread_legend}{Whether to identify empirical spread explicitly.}
+
+\item{mean_interval, variance_interval}{Interval display modes.}
+
+\item{mean_interval_probs, variance_interval_probs}{Requested interval
+probabilities.}
+
+\item{show_variance_median}{Whether to draw an available variance median.}
+
+\item{common_style}{Named list of graphical settings inherited by both
+moment panels. Supported names include \code{halo_style}, \code{halo_alpha}, hatch
+and outline settings, \code{expectation_lwd}, and text scaling settings.}
+
+\item{mean_style, variance_style, tree_style}{Named lists of panel-specific
+graphical settings. See Details.}
+
+\item{time_start, xlim}{Displayed time range.}
+
+\item{time_scale}{Whether time is measured from the root or before present.}
+
+\item{present_time}{Present time used for the reverse time scale.}
+
+\item{bands, n_bands, band_color}{Optional alternating time bands.}
+
+\item{legend_pos}{Clade legend position, or \code{FALSE}.}
+
+\item{...}{Additional low-level graphical arguments forwarded to moment
+panels.}
 }
 \value{
-Plotting metadata, invisibly.
+Plotting and layout metadata, invisibly.
 }
 \description{
-Dispatches to the mean, variance, or combined-panel plotting function
-according to the quantities contained in \code{x}.
+This is the single public plotting interface for reconstructions. It can
+display the phylogenetic tree with terminal trait bars, the reconstructed
+empirical mean, the reconstructed empirical variance, or any compatible
+combination. Shared graphical settings are inherited by the moment panels;
+panel-specific settings take precedence.
+}
+\details{
+\code{mean_style} supports \code{ylim}, \code{halo_style}, \code{halo_alpha},
+\code{expectation_lwd}, \code{envelope_lwd}, \code{envelope_lty}, and \code{ylim_expand}.
+\code{variance_style} supports \code{ylim}, \code{halo_style}, \code{halo_alpha},
+\code{expectation_lwd}, \code{median_lwd}, and \code{median_lty}. \code{tree_style} supports
+edge and trait widths, trait-axis settings, relative panel heights,
+margins, stem colouring, and overlap colours/policy. Unknown style names
+are rejected.
 }

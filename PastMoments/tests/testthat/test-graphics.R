@@ -17,9 +17,14 @@ test_that("basic plotting methods run", {
         unlink(filename)
     }, add = TRUE)
 
-    expect_invisible(plot_empirical_mean(result))
-    expect_invisible(plot_empirical_variance(result, interval = "none"))
-    expect_invisible(plot_empirical_moments(result, variance_interval = "none"))
+    expect_invisible(plot(result, panels = "mean"))
+    expect_invisible(plot(
+        result, panels = "variance", variance_interval = "none"
+    ))
+    expect_invisible(plot(
+        result, panels = c("mean", "variance"),
+        variance_interval = "none"
+    ))
 })
 
 
@@ -70,34 +75,31 @@ test_that("common halo options apply to both moment panels", {
         unlink(filename)
     }, add = TRUE)
 
-    info <- plot_empirical_moments(
+    info <- plot(
         result,
         variance_interval = "none",
-        halo_style = "hatched",
-        halo_alpha = 0.25
+        common_style = list(halo_style = "hatched", halo_alpha = 0.25)
     )
     expect_equal(info$halo_style, c(mean = "hatched", variance = "hatched"))
     expect_equal(info$halo_alpha, c(mean = 0.25, variance = 0.25))
 
-    overridden <- plot_empirical_moments(
+    overridden <- plot(
         result,
         variance_interval = "none",
-        halo_style = "hatched",
-        variance_halo_style = "solid",
-        halo_alpha = 0.25,
-        mean_halo_alpha = 0.4
+        common_style = list(halo_style = "hatched", halo_alpha = 0.25),
+        mean_style = list(halo_alpha = 0.4),
+        variance_style = list(halo_style = "solid")
     )
     expect_equal(overridden$halo_style,
                  c(mean = "hatched", variance = "solid"))
     expect_equal(overridden$halo_alpha, c(mean = 0.4, variance = 0.25))
 
-    with_tree <- plot_empirical_moments_with_tree(
+    with_tree <- plot(
         result,
-        tree,
-        example_trait(),
+        tree = tree,
+        trait = example_trait(),
         variance_interval = "none",
-        halo_style = "hatched",
-        halo_alpha = 0.25
+        common_style = list(halo_style = "hatched", halo_alpha = 0.25)
     )
     expect_equal(with_tree$halo_style,
                  c(mean = "hatched", variance = "hatched"))
@@ -120,8 +122,9 @@ test_that("trait axis label is validated", {
     )
 
     expect_error(
-        plot_empirical_moments_with_tree(
-            result, tree, example_trait(), trait_axis_label = c("a", "b")
+        plot(
+            result, tree = tree, trait = example_trait(),
+            tree_style = list(trait_axis_label = c("a", "b"))
         ),
         "trait_axis_label"
     )
@@ -145,8 +148,10 @@ test_that("empirical-spread plotting choices are explicit and compatible", {
         unlink(filename)
     }, add = TRUE)
 
-    historical <- plot_empirical_mean_with_empirical_sd(
-        result, envelope = "none", legend_pos = FALSE
+    historical <- plot(
+        result, panels = "mean", mean_display = "empirical_sd",
+        mean_spread = "sqrt_expected_variance", mean_interval = "none",
+        legend_pos = FALSE
     )
     expect_identical(historical$spread, "sqrt_expected_variance")
     expect_equal(
@@ -154,10 +159,12 @@ test_that("empirical-spread plotting choices are explicit and compatible", {
         historical$data$sqrt_expected_variance
     )
 
-    expected <- plot_empirical_mean_with_empirical_sd(
+    expected <- plot(
         result,
-        spread = "expected_sd",
-        envelope = "none",
+        panels = "mean",
+        mean_display = "empirical_sd",
+        mean_spread = "expected_sd",
+        mean_interval = "none",
         legend_pos = FALSE
     )
     expect_equal(expected$data$spread, expected$data$expected_sd)
@@ -167,24 +174,69 @@ test_that("empirical-spread plotting choices are explicit and compatible", {
         na.rm = TRUE
     ))
 
-    suppressed <- plot_empirical_mean_with_empirical_sd(
+    suppressed <- plot(
         result,
-        spread = "none",
-        envelope = "ribbon",
+        panels = "mean",
+        mean_display = "empirical_sd",
+        mean_spread = "none",
+        mean_interval = "ribbon",
         legend_pos = FALSE
     )
     expect_identical(suppressed$spread, "none")
     expect_equal(suppressed$data$lower, suppressed$data$mean_expectation)
     expect_equal(suppressed$data$upper, suppressed$data$mean_expectation)
 
-    with_tree <- plot_empirical_moments_with_tree(
+    with_tree <- plot(
         result,
-        tree,
-        example_trait(),
+        tree = tree,
+        trait = example_trait(),
         mean_display = "empirical_sd",
         mean_spread = "expected_sd",
         mean_interval = "none",
         variance_interval = "none"
     )
     expect_identical(with_tree$mean$spread, "expected_sd")
+})
+
+
+test_that("panel selection and the reduced public API are enforced", {
+    tree <- example_tree()
+    result <- reconstruct_empirical_moments(
+        tree, example_trait(), times = seq(0.25, 2, length.out = 8),
+        sigma2 = 1, variance_probs = NULL
+    )
+    exports <- getNamespaceExports("PastMoments")
+    expect_false(any(c(
+        "plot_empirical_mean", "plot_empirical_variance",
+        "plot_empirical_moments", "plot_empirical_moments_with_tree",
+        "plot_empirical_mean_with_empirical_sd"
+    ) %in% exports))
+
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+
+    tree_only <- plot(
+        result, tree = tree, trait = example_trait(), panels = "tree"
+    )
+    expect_identical(tree_only$panels, "tree")
+    expect_identical(tree_only$tree_fraction, 1)
+
+    selected <- plot(
+        result, tree = tree, trait = example_trait(),
+        panels = c("tree", "variance"), variance_interval = "none"
+    )
+    expect_identical(selected$panels, c("tree", "variance"))
+    expect_null(selected$mean)
+    expect_true(is.list(selected$variance))
+
+    expect_error(plot(result, panels = "tree"), "unavailable")
+    expect_error(plot(result, tree = tree), "supplied together")
+    expect_error(
+        plot(result, mean_style = list(unknown = 1)),
+        "Unknown mean_style"
+    )
 })
