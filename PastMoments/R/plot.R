@@ -1336,14 +1336,18 @@
     )
 
     ## --- Tree panel -------------------------------------------------------
-    trait_label_margin <- if (isTRUE(trait_axis) && !is.null(trait_axis_label)) {
-        2.4
+    trait_label_margin <- if (!isTRUE(trait_axis)) {
+        0
+    } else if (is.null(trait_axis_label)) {
+        1
     } else {
-        NULL
+        2.4
     }
+    tree_bottom_margin <- if (n_moment_panels > 0L) 0 else trait_label_margin
     graphics::par(
-        mar = c(if (is.null(trait_label_margin)) 0 else trait_label_margin,
-                left_margin, 0.8, right_margin),
+        # Both panels in this layout row must use the same bottom margin to
+        # preserve the vertical alignment of tips and terminal trait bars.
+        mar = c(tree_bottom_margin, left_margin, 0.8, right_margin),
         xaxs = "i", yaxs = "i"
     )
 
@@ -1369,8 +1373,7 @@
 
     ## --- Terminal trait bars ---------------------------------------------
     graphics::par(
-        mar = c(if (is.null(trait_label_margin)) 0.2 else trait_label_margin,
-                0.2, 0.8, 1.0),
+        mar = c(tree_bottom_margin, 0.2, 0.8, 1.0),
         xaxs = "i", yaxs = "i"
     )
 
@@ -1401,10 +1404,19 @@
     )
     graphics::abline(v = baseline, col = "grey60", lwd = 0.6)
     if (isTRUE(trait_axis)) {
-        graphics::axis(1, cex.axis = 0.8, mgp = c(1, 0.3, 0))
+        # With moment panels, the cells below the trait panel are deliberately
+        # unused. Draw the annotations into that free area so the two top-row
+        # panels can keep identical zero bottom margins without moving the
+        # trait axis inside the plot.
+        annotation_xpd <- if (n_moment_panels > 0L) NA else FALSE
+        graphics::axis(
+            1, cex.axis = 0.8, mgp = c(1, 0.3, 0), xpd = annotation_xpd
+        )
         if (!is.null(trait_axis_label)) {
-            graphics::mtext(trait_axis_label, side = 1, line = 1.35,
-                            cex = cex.axis)
+            graphics::mtext(
+                trait_axis_label, side = 1, line = 1.35,
+                cex = cex.axis, xpd = annotation_xpd
+            )
         }
     }
 
@@ -1585,32 +1597,55 @@
 #' @param panels Character vector selecting `"tree"`, `"mean"`, and/or
 #'   `"variance"`. Defaults to every available panel. Panels are drawn in
 #'   canonical order.
-#' @param colors,palette Clade colours or an HCL palette name.
-#' @param mean_display Whether to draw the expected empirical mean.
+#' @param colors,palette Clade colours or an HCL palette name. `colors` may be
+#'   a vector named by clade; unspecified colours are taken from `palette`,
+#'   whose default is `"Dark 3"`.
+#' @param mean_display Whether to draw the expected empirical mean:
+#'   `"expectation"` (default) or `"none"`.
 #' @param mean_envelope Envelope around the mean: conditional quantiles,
 #'   expected empirical standard deviation, root expected empirical variance,
-#'   or none.
+#'   or none. Accepted values are `"conditional_quantiles"` (default),
+#'   `"expected_sd"`, `"sqrt_expected_variance"`, and `"none"`.
 #' @param mean_envelope_legend Whether to identify a lineage-dispersion
-#'   envelope explicitly.
-#' @param mean_envelope_style,variance_envelope_style Envelope display modes.
+#'   envelope explicitly. Default `FALSE`.
+#' @param mean_envelope_style,variance_envelope_style Envelope display modes:
+#'   `"ribbon"` (default), `"lines"`, `"both"`, or `"none"`.
 #' @param mean_envelope_probs,variance_envelope_probs Requested interval
-#'   probabilities.
+#'   probabilities as a numeric vector of length two, for example
+#'   `c(0.025, 0.975)`. `NULL` selects the outermost available interval.
 #' @param variance_display Central variance curves to draw: expectation,
-#'   median, both, or neither.
+#'   median, both (default), or neither.
 #' @param common_style Named list of graphical settings inherited by both
-#'   moment panels. Supported names include `halo_style`, `halo_alpha`, hatch
-#'   and outline settings, `expectation_lwd`, and text scaling settings.
+#'   moment panels. Every supported name and its default are listed in Details.
 #' @param mean_style,variance_style,tree_style Named lists of panel-specific
-#'   graphical settings. See Details.
-#' @param time_start,xlim Displayed time range.
-#' @param time_orientation Whether time is measured from the root or before present.
-#' @param present_time Present time used for the reverse time scale.
-#' @param bands,n_bands,band_color Optional alternating time bands.
-#' @param legend_pos Clade legend position, or `FALSE`.
+#'   graphical settings. Every supported name and its default are listed in
+#'   Details. Unknown names cause an error.
+#' @param time_start,xlim Displayed time range. `time_start` is a nonnegative
+#'   lower truncation (default `0`); `xlim` is an increasing numeric vector of
+#'   length two and defaults to the available time range.
+#' @param time_orientation Whether time is measured `"from_root"` (default) or
+#'   `"before_present"`.
+#' @param present_time Present time used for the reverse time scale. `NULL`
+#'   uses the greatest node depth in the tree.
+#' @param bands,n_bands,band_color Optional alternating time bands. `bands` is
+#'   an explicit set of boundaries; otherwise `n_bands` equally spaced bands
+#'   are generated (`0` by default). `band_color` defaults to transparent grey.
+#' @param legend_pos Clade legend position accepted by [graphics::legend()], or
+#'   `FALSE`/`NULL` to suppress it. Default `"topright"`.
 #' @param ... Additional low-level graphical arguments forwarded to moment
-#'   panels.
+#'   panels and ultimately to [graphics::plot.default()], such as `main`,
+#'   `sub`, `las`, or `bty`. They do not style the tree panel.
 #' @return Plotting and layout metadata, invisibly.
 #' @details
+#' ## Top-level display options
+#'
+#' `panels` controls which panels exist. Irrespective of the order supplied,
+#' they are displayed in the canonical order tree, mean, variance. A panel can
+#' only be requested if the corresponding quantity is present in `x`.
+#' `variance_display` accepts `"both"`, `"expectation"`, `"median"`, or
+#' `"none"`. A requested median or quantile envelope is silently omitted when
+#' the reconstruction does not contain the required quantiles.
+#'
 #' `mean_envelope_style` and `variance_envelope_style` determine which envelope
 #' elements are drawn: `"ribbon"` draws only the filled region, `"lines"` draws
 #' only its lower and upper boundaries, `"both"` draws the region and its
@@ -1618,28 +1653,84 @@
 #' filled region only, so they have no visible effect with `"lines"` or
 #' `"none"`.
 #'
-#' Halo settings may be supplied through `common_style` for both moment panels,
-#' then overridden in `mean_style` or `variance_style`. `halo_style = "solid"`
-#' uses a uniform transparent fill; `"hatched"` uses diagonal hatching.
-#' `halo_alpha` controls fill transparency from 0 (transparent) to 1 (opaque).
-#' For hatched halos, `hatch_density`, `hatch_angle`, and `hatch_lwd` control
-#' hatch density, angle in degrees, and line width. These three settings belong
-#' to `common_style`. `hatched_outline` toggles boundary lines around a hatched
-#' ribbon; `hatched_outline_lty`, `hatched_outline_lwd`, and
-#' `hatched_outline_alpha` control their line type, width, and transparency.
+#' ## `common_style`
 #'
-#' `mean_style` additionally supports `ylim`, `expectation_lwd`,
-#' `envelope_lwd`, `envelope_lty`, and `ylim_expand`. `variance_style`
-#' additionally supports `ylim`, `expectation_lwd`, `median_lwd`, and
-#' `median_lty`. `tree_style` supports edge and trait widths, trait-axis
-#' settings, relative panel heights, margins, stem colouring, and overlap
-#' colours/policy. Unknown style names are rejected.
+#' These settings are inherited by both moment panels. A value in `mean_style`
+#' or `variance_style` takes precedence where the same name is supported.
 #'
-#' For example, a common hatched halo with a more opaque mean envelope can be
-#' requested with
-#' `common_style = list(halo_style = "hatched", halo_alpha = 0.2,
-#' hatch_density = 20, hatch_angle = 45)` and
-#' `mean_style = list(halo_alpha = 0.35)`.
+#' - `halo_style = "solid"`: filled-envelope style, `"solid"` or `"hatched"`.
+#' - `halo_alpha = 0.14`: filled-envelope opacity in `[0, 1]`.
+#' - `hatch_density = 18`, `hatch_angle = 45`, `hatch_lwd = 0.7`: density,
+#'   angle in degrees, and line width of hatching.
+#' - `hatched_outline = TRUE`: draw borders around hatched regions.
+#' - `hatched_outline_lty = 2`, `hatched_outline_lwd = 0.8`,
+#'   `hatched_outline_alpha = 0.75`: line type, width, and opacity of those
+#'   borders.
+#' - `expectation_lwd = 2`: expectation-curve width.
+#' - `cex.lab = 1.35`, `cex.axis = 1`, `cex.legend = 1`: label, axis-text,
+#'   and legend-text scaling.
+#'
+#' ## `mean_style`
+#'
+#' - `halo_style = "solid"` and `halo_alpha = 0.14`: overrides for the mean
+#'   envelope.
+#' - `ylim = NULL`: fixed two-element y range; `NULL` computes it from data.
+#' - `expectation_lwd = 2`: expected-mean curve width.
+#' - `envelope_lwd = 0.8`, `envelope_lty = 3`: boundary style for an
+#'   `"expected_sd"` or `"sqrt_expected_variance"` envelope.
+#' - `ylim_expand = 0.06`: relative padding added to an automatically computed
+#'   y range for an empirical-spread envelope.
+#'
+#' ## `variance_style`
+#'
+#' - `halo_style = "solid"` and `halo_alpha = 0.14`: overrides for the
+#'   variance envelope.
+#' - `ylim = NULL`: fixed two-element y range; `NULL` computes it from data.
+#' - `expectation_lwd = 2`: expected-variance curve width.
+#' - `median_lwd = 1.3`, `median_lty = 2`: median-curve width and line type.
+#'
+#' ## `tree_style`
+#'
+#' - `tree_lwd = 1`, `trait_lwd = 1`: widths of tree edges and terminal trait
+#'   bars.
+#' - `trait_axis = TRUE`: show the terminal-trait axis.
+#' - `trait_axis_label = "Trait value"`: its label; `NULL` suppresses the label.
+#' - `tree_fraction = NULL`: fraction of total figure height assigned to the
+#'   tree. When specified it must lie strictly between 0 and 1; the moment
+#'   panels divide the remainder equally.
+#' - `tree_height = 1.2`, `moment_height = 1.1`: relative tree and per-moment
+#'   panel heights used only when `tree_fraction` is `NULL`.
+#' - `left_margin = 4.2`, `right_margin = 0.6`: tree-panel margins in text
+#'   lines.
+#' - `include_stem = FALSE`: whether the edge entering a selected clade's MRCA
+#'   receives the clade colour.
+#' - `other_edge_color = "grey80"`, `other_tip_color = "grey50"`: colours for
+#'   edges and tips outside selected clades.
+#' - `overlap_color = "black"`: colour used for membership in multiple clades
+#'   when `overlap_policy = "mixed"`.
+#' - `overlap_policy = "mixed"`: treatment of overlapping clades; `"mixed"`
+#'   uses `overlap_color`, while `"first"` or `"last"` uses the corresponding
+#'   clade colour.
+#'
+#' @examples
+#' \dontrun{
+#' # Give the tree exactly 40% of the total figure height.
+#' plot(reconstruction, tree_style = list(tree_fraction = 0.4))
+#'
+#' # Relative sizing is available when no exact fraction is requested.
+#' plot(
+#'   reconstruction,
+#'   tree_style = list(tree_height = 2, moment_height = 1)
+#' )
+#'
+#' # Common settings are inherited and can be overridden per moment panel.
+#' plot(
+#'   reconstruction,
+#'   common_style = list(halo_style = "hatched", halo_alpha = 0.2),
+#'   mean_style = list(halo_alpha = 0.35),
+#'   variance_style = list(median_lty = 3)
+#' )
+#' }
 #' @rdname plot.empirical_moment_reconstruction
 #' @export
 plot.empirical_moment_reconstruction <- function(

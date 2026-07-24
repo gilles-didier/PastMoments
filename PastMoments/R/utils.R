@@ -173,6 +173,29 @@
 }
 
 
+#' Compute phylogenetic node depths
+#'
+#' Compute the distance from the root to every tip and internal node of a
+#' rooted phylogenetic tree.
+#'
+#' @param tree A rooted phylogenetic tree of class `"phylo"` with branch
+#'   lengths and standard `"phylo"` node numbering.
+#'
+#' @return A numeric vector containing one depth per node. Tips occupy positions
+#'   `1, ..., Ntip`, followed by the internal nodes in their usual `"phylo"`
+#'   numbering. The root depth is zero.
+#'
+#' @examples
+#' tree <- ape::read.tree(text = "((a:1,b:2):3,c:4);")
+#' compute_node_depths(tree)
+#'
+#' @export
+compute_node_depths <- function(tree) {
+    .validate_tree(tree)
+    .compute_node_depths(tree)
+}
+
+
 #' Make selected tree tips contemporaneous
 #'
 #' Adjust the terminal branches of selected tips so that they all end at the

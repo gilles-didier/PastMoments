@@ -1,3 +1,30 @@
+test_that("compute_node_depths exposes root distances for every node", {
+    tree <- ape::read.tree(text = "((a:1,b:2):3,c:4);")
+
+    depths <- compute_node_depths(tree)
+
+    expect_type(depths, "double")
+    expect_length(depths, length(tree$tip.label) + tree$Nnode)
+    expect_equal(depths, c(4, 5, 4, 0, 3))
+})
+
+
+test_that("compute_node_depths is independent of edge order and validates input", {
+    tree <- ape::read.tree(text = "((a:1,b:2):3,c:4);")
+    order <- rev(seq_len(nrow(tree$edge)))
+    tree$edge <- tree$edge[order, , drop = FALSE]
+    tree$edge.length <- tree$edge.length[order]
+
+    expect_equal(compute_node_depths(tree), c(4, 5, 4, 0, 3))
+    expect_error(compute_node_depths(list()), "inherit from class 'phylo'")
+
+    tree_without_lengths <- tree
+    tree_without_lengths$edge.length <- NULL
+    expect_error(compute_node_depths(tree_without_lengths),
+                 "edge.length is required")
+})
+
+
 test_that("make_tips_contemporaneous extends selected terminal branches", {
     tree <- ape::read.tree(text = "((a:1,b:0.5):1,(c:0.25,d:1):1);")
     original_lengths <- tree$edge.length

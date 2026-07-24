@@ -40,44 +40,58 @@
 \code{"variance"}. Defaults to every available panel. Panels are drawn in
 canonical order.}
 
-\item{colors, palette}{Clade colours or an HCL palette name.}
+\item{colors, palette}{Clade colours or an HCL palette name. \code{colors} may be
+a vector named by clade; unspecified colours are taken from \code{palette},
+whose default is \code{"Dark 3"}.}
 
-\item{mean_display}{Whether to draw the expected empirical mean.}
+\item{mean_display}{Whether to draw the expected empirical mean:
+\code{"expectation"} (default) or \code{"none"}.}
 
 \item{mean_envelope}{Envelope around the mean: conditional quantiles,
 expected empirical standard deviation, root expected empirical variance,
-or none.}
+or none. Accepted values are \code{"conditional_quantiles"} (default),
+\code{"expected_sd"}, \code{"sqrt_expected_variance"}, and \code{"none"}.}
 
 \item{mean_envelope_legend}{Whether to identify a lineage-dispersion
-envelope explicitly.}
+envelope explicitly. Default \code{FALSE}.}
 
-\item{mean_envelope_style, variance_envelope_style}{Envelope display modes.}
+\item{mean_envelope_style, variance_envelope_style}{Envelope display modes:
+\code{"ribbon"} (default), \code{"lines"}, \code{"both"}, or \code{"none"}.}
 
 \item{mean_envelope_probs, variance_envelope_probs}{Requested interval
-probabilities.}
+probabilities as a numeric vector of length two, for example
+\code{c(0.025, 0.975)}. \code{NULL} selects the outermost available interval.}
 
 \item{variance_display}{Central variance curves to draw: expectation,
-median, both, or neither.}
+median, both (default), or neither.}
 
 \item{common_style}{Named list of graphical settings inherited by both
-moment panels. Supported names include \code{halo_style}, \code{halo_alpha}, hatch
-and outline settings, \code{expectation_lwd}, and text scaling settings.}
+moment panels. Every supported name and its default are listed in Details.}
 
 \item{mean_style, variance_style, tree_style}{Named lists of panel-specific
-graphical settings. See Details.}
+graphical settings. Every supported name and its default are listed in
+Details. Unknown names cause an error.}
 
-\item{time_start, xlim}{Displayed time range.}
+\item{time_start, xlim}{Displayed time range. \code{time_start} is a nonnegative
+lower truncation (default \code{0}); \code{xlim} is an increasing numeric vector of
+length two and defaults to the available time range.}
 
-\item{time_orientation}{Whether time is measured from the root or before present.}
+\item{time_orientation}{Whether time is measured \code{"from_root"} (default) or
+\code{"before_present"}.}
 
-\item{present_time}{Present time used for the reverse time scale.}
+\item{present_time}{Present time used for the reverse time scale. \code{NULL}
+uses the greatest node depth in the tree.}
 
-\item{bands, n_bands, band_color}{Optional alternating time bands.}
+\item{bands, n_bands, band_color}{Optional alternating time bands. \code{bands} is
+an explicit set of boundaries; otherwise \code{n_bands} equally spaced bands
+are generated (\code{0} by default). \code{band_color} defaults to transparent grey.}
 
-\item{legend_pos}{Clade legend position, or \code{FALSE}.}
+\item{legend_pos}{Clade legend position accepted by \code{\link[graphics:legend]{graphics::legend()}}, or
+\code{FALSE}/\code{NULL} to suppress it. Default \code{"topright"}.}
 
 \item{...}{Additional low-level graphical arguments forwarded to moment
-panels.}
+panels and ultimately to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
+\code{sub}, \code{las}, or \code{bty}. They do not style the tree panel.}
 }
 \value{
 Plotting and layout metadata, invisibly.
@@ -91,32 +105,107 @@ Shared graphical settings are inherited by the moment panels; panel-specific
 settings take precedence.
 }
 \details{
+\subsection{Top-level display options}{
+
+\code{panels} controls which panels exist. Irrespective of the order supplied,
+they are displayed in the canonical order tree, mean, variance. A panel can
+only be requested if the corresponding quantity is present in \code{x}.
+\code{variance_display} accepts \code{"both"}, \code{"expectation"}, \code{"median"}, or
+\code{"none"}. A requested median or quantile envelope is silently omitted when
+the reconstruction does not contain the required quantiles.
+
 \code{mean_envelope_style} and \code{variance_envelope_style} determine which envelope
 elements are drawn: \code{"ribbon"} draws only the filled region, \code{"lines"} draws
 only its lower and upper boundaries, \code{"both"} draws the region and its
 boundaries, and \code{"none"} suppresses the envelope. Halo options affect the
 filled region only, so they have no visible effect with \code{"lines"} or
 \code{"none"}.
+}
 
-Halo settings may be supplied through \code{common_style} for both moment panels,
-then overridden in \code{mean_style} or \code{variance_style}. \code{halo_style = "solid"}
-uses a uniform transparent fill; \code{"hatched"} uses diagonal hatching.
-\code{halo_alpha} controls fill transparency from 0 (transparent) to 1 (opaque).
-For hatched halos, \code{hatch_density}, \code{hatch_angle}, and \code{hatch_lwd} control
-hatch density, angle in degrees, and line width. These three settings belong
-to \code{common_style}. \code{hatched_outline} toggles boundary lines around a hatched
-ribbon; \code{hatched_outline_lty}, \code{hatched_outline_lwd}, and
-\code{hatched_outline_alpha} control their line type, width, and transparency.
+\subsection{\code{common_style}}{
 
-\code{mean_style} additionally supports \code{ylim}, \code{expectation_lwd},
-\code{envelope_lwd}, \code{envelope_lty}, and \code{ylim_expand}. \code{variance_style}
-additionally supports \code{ylim}, \code{expectation_lwd}, \code{median_lwd}, and
-\code{median_lty}. \code{tree_style} supports edge and trait widths, trait-axis
-settings, relative panel heights, margins, stem colouring, and overlap
-colours/policy. Unknown style names are rejected.
+These settings are inherited by both moment panels. A value in \code{mean_style}
+or \code{variance_style} takes precedence where the same name is supported.
+\itemize{
+\item \code{halo_style = "solid"}: filled-envelope style, \code{"solid"} or \code{"hatched"}.
+\item \code{halo_alpha = 0.14}: filled-envelope opacity in \verb{[0, 1]}.
+\item \code{hatch_density = 18}, \code{hatch_angle = 45}, \code{hatch_lwd = 0.7}: density,
+angle in degrees, and line width of hatching.
+\item \code{hatched_outline = TRUE}: draw borders around hatched regions.
+\item \code{hatched_outline_lty = 2}, \code{hatched_outline_lwd = 0.8},
+\code{hatched_outline_alpha = 0.75}: line type, width, and opacity of those
+borders.
+\item \code{expectation_lwd = 2}: expectation-curve width.
+\item \code{cex.lab = 1.35}, \code{cex.axis = 1}, \code{cex.legend = 1}: label, axis-text,
+and legend-text scaling.
+}
+}
 
-For example, a common hatched halo with a more opaque mean envelope can be
-requested with
-\code{common_style = list(halo_style = "hatched", halo_alpha = 0.2, hatch_density = 20, hatch_angle = 45)} and
-\code{mean_style = list(halo_alpha = 0.35)}.
+\subsection{\code{mean_style}}{
+\itemize{
+\item \code{halo_style = "solid"} and \code{halo_alpha = 0.14}: overrides for the mean
+envelope.
+\item \code{ylim = NULL}: fixed two-element y range; \code{NULL} computes it from data.
+\item \code{expectation_lwd = 2}: expected-mean curve width.
+\item \code{envelope_lwd = 0.8}, \code{envelope_lty = 3}: boundary style for an
+\code{"expected_sd"} or \code{"sqrt_expected_variance"} envelope.
+\item \code{ylim_expand = 0.06}: relative padding added to an automatically computed
+y range for an empirical-spread envelope.
+}
+}
+
+\subsection{\code{variance_style}}{
+\itemize{
+\item \code{halo_style = "solid"} and \code{halo_alpha = 0.14}: overrides for the
+variance envelope.
+\item \code{ylim = NULL}: fixed two-element y range; \code{NULL} computes it from data.
+\item \code{expectation_lwd = 2}: expected-variance curve width.
+\item \code{median_lwd = 1.3}, \code{median_lty = 2}: median-curve width and line type.
+}
+}
+
+\subsection{\code{tree_style}}{
+\itemize{
+\item \code{tree_lwd = 1}, \code{trait_lwd = 1}: widths of tree edges and terminal trait
+bars.
+\item \code{trait_axis = TRUE}: show the terminal-trait axis.
+\item \code{trait_axis_label = "Trait value"}: its label; \code{NULL} suppresses the label.
+\item \code{tree_fraction = NULL}: fraction of total figure height assigned to the
+tree. When specified it must lie strictly between 0 and 1; the moment
+panels divide the remainder equally.
+\item \code{tree_height = 1.2}, \code{moment_height = 1.1}: relative tree and per-moment
+panel heights used only when \code{tree_fraction} is \code{NULL}.
+\item \code{left_margin = 4.2}, \code{right_margin = 0.6}: tree-panel margins in text
+lines.
+\item \code{include_stem = FALSE}: whether the edge entering a selected clade's MRCA
+receives the clade colour.
+\item \code{other_edge_color = "grey80"}, \code{other_tip_color = "grey50"}: colours for
+edges and tips outside selected clades.
+\item \code{overlap_color = "black"}: colour used for membership in multiple clades
+when \code{overlap_policy = "mixed"}.
+\item \code{overlap_policy = "mixed"}: treatment of overlapping clades; \code{"mixed"}
+uses \code{overlap_color}, while \code{"first"} or \code{"last"} uses the corresponding
+clade colour.
+}
+}
+}
+\examples{
+\dontrun{
+# Give the tree exactly 40\% of the total figure height.
+plot(reconstruction, tree_style = list(tree_fraction = 0.4))
+
+# Relative sizing is available when no exact fraction is requested.
+plot(
+  reconstruction,
+  tree_style = list(tree_height = 2, moment_height = 1)
+)
+
+# Common settings are inherited and can be overridden per moment panel.
+plot(
+  reconstruction,
+  common_style = list(halo_style = "hatched", halo_alpha = 0.2),
+  mean_style = list(halo_alpha = 0.35),
+  variance_style = list(median_lty = 3)
+)
+}
 }
