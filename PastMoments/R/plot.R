@@ -1045,6 +1045,73 @@
 }
 
 
+.draw_geological_time_axis <- function(xlim, present_time, cex.axis = 1,
+                                       cex.lab = 1.35) {
+    displayed_range <- sort(present_time - xlim)
+    scale_data <- new.env(parent = emptyenv())
+    utils::data(
+        "GTS2020", package = "palaeoverse", envir = scale_data
+    )
+    periods <- scale_data$GTS2020
+    periods <- periods[
+        periods$rank == "period" &
+            periods$max_ma > displayed_range[1L] &
+            periods$min_ma < displayed_range[2L],
+        ,
+        drop = FALSE
+    ]
+    if (nrow(periods) == 0L) {
+        warning(
+            "No geological period overlaps the displayed time range; the ",
+            "geological scale has been omitted.",
+            call. = FALSE
+        )
+        return(invisible(FALSE))
+    }
+
+    # axis_geo() 1.5.0 filters intervals with strict inequalities. Clip only
+    # the two visible ends infinitesimally inwards so a view contained within
+    # one period (for example 0--2 Ma) is still rendered.
+    endpoint_tol <- sqrt(.Machine$double.eps) *
+        max(1, diff(displayed_range))
+    periods$min_ma <- pmax(
+        periods$min_ma, displayed_range[1L] + endpoint_tol
+    )
+    periods$max_ma <- pmin(
+        periods$max_ma, displayed_range[2L] - endpoint_tol
+    )
+
+    tick_at <- pretty(displayed_range, n = 6L)
+    tick_at <- tick_at[
+        tick_at >= displayed_range[1L] & tick_at <= displayed_range[2L]
+    ]
+    tick_labels <- format(round(tick_at, 4L), trim = TRUE)
+
+    palaeoverse::axis_geo(
+        side = 1,
+        intervals = periods,
+        height = 0.065,
+        lab = TRUE,
+        lab_size = 0.85,
+        abbr = FALSE,
+        center_end_labels = TRUE,
+        autofit = TRUE,
+        tick_at = tick_at,
+        tick_labels = tick_labels,
+        title = "Time before present (Ma)",
+        phylo = TRUE,
+        root.time = present_time,
+        cex.axis = cex.axis,
+        # mtext() scales `cex` directly, whereas the other panel titles use
+        # plot.default()'s `cex.lab` scale (whose package default is 1.35).
+        # Normalise here so the geological-axis title has the same visual size.
+        cex = cex.lab / 1.35,
+        mgp = c(2.7, 0.45, 0)
+    )
+    invisible(TRUE)
+}
+
+
 ## =============================================================================
 ## Tree + trait + reconstruction figure
 ## =============================================================================
@@ -1087,6 +1154,8 @@
 ## @param tree_lwd,trait_lwd Widths of tree edges and terminal trait bars.
 ## @param trait_axis Whether to draw the trait-value axis.
 ## @param trait_axis_label Label for the trait-value axis, or `NULL` for none.
+## @param geological_scale Whether to add geological periods below the last
+##   moment panel.
 ## @param legend_pos Clade legend position, or `FALSE`.
 ## @param cex.lab,cex.axis,cex.legend Text scaling parameters.
 ## @param tree_fraction Optional fraction of figure height assigned to the tree.
@@ -1148,6 +1217,7 @@
     trait_lwd = 1,
     trait_axis = TRUE,
     trait_axis_label = "Trait value",
+    geological_scale = FALSE,
     legend_pos = "topright",
     cex.lab = 1.35,
     cex.axis = 1.0,
@@ -1188,6 +1258,23 @@
     time_orientation <- match.arg(time_orientation)
     mean_envelope_style <- match.arg(mean_envelope_style)
     variance_envelope_style <- match.arg(variance_envelope_style)
+    if (!is.logical(geological_scale) || length(geological_scale) != 1L ||
+        is.na(geological_scale)) {
+        stop("geological_scale must be TRUE or FALSE.")
+    }
+    if (geological_scale && time_orientation != "before_present") {
+        stop("geological_scale requires time_orientation = 'before_present'.")
+    }
+    if (geological_scale &&
+        !requireNamespace("palaeoverse", quietly = TRUE)) {
+        warning(
+            "geological_scale was requested, but package 'palaeoverse' is ",
+            "not installed; the geological scale has been omitted. Install ",
+            "it with install.packages('palaeoverse').",
+            call. = FALSE
+        )
+        geological_scale <- FALSE
+    }
     if (!is.null(halo_style)) {
         if (mean_halo_style_missing) {
             mean_halo_style <- halo_style
@@ -1431,7 +1518,10 @@
         panel_index <- panel_index + 1L
         is_last <- panel_index == n_moment_panels
         graphics::par(
-            mar = c(if (is_last) 4.2 else 0., left_margin, 0., right_margin)
+            mar = c(
+                if (is_last && geological_scale) 7.2 else if (is_last) 4.2 else 0,
+                left_margin, 0., right_margin
+            )
         )
 
         if (mean_envelope %in%
@@ -1461,7 +1551,7 @@
                 ylim = mean_ylim,
                 time_orientation = time_orientation,
                 present_time = present_time,
-                draw_x_axis = is_last,
+                draw_x_axis = is_last && !geological_scale,
                 bands = bands,
                 band_color = band_color,
                 legend_pos = clade_legend_pos,
@@ -1497,7 +1587,7 @@
                 ylim = mean_ylim,
                 time_orientation = time_orientation,
                 present_time = present_time,
-                draw_x_axis = is_last,
+                draw_x_axis = is_last && !geological_scale,
                 bands = bands,
                 band_color = band_color,
                 legend_pos = clade_legend_pos,
@@ -1507,13 +1597,21 @@
                 ...
             )
         }
+        if (is_last && geological_scale) {
+            .draw_geological_time_axis(
+                xlim, present_time, cex.axis = cex.axis, cex.lab = cex.lab
+            )
+        }
     }
 
     if (plot_variance) {
         panel_index <- panel_index + 1L
         is_last <- panel_index == n_moment_panels
         graphics::par(
-            mar = c(if (is_last) 4.2 else 0., left_margin, 0., right_margin)
+            mar = c(
+                if (is_last && geological_scale) 7.2 else if (is_last) 4.2 else 0,
+                left_margin, 0., right_margin
+            )
         )
 
         variance_info <- .plot_empirical_variance_panel(
@@ -1541,7 +1639,7 @@
             ylim = variance_ylim,
             time_orientation = time_orientation,
             present_time = present_time,
-            draw_x_axis = is_last,
+            draw_x_axis = is_last && !geological_scale,
             bands = bands,
             band_color = band_color,
             legend_pos = if (has_mean) FALSE else clade_legend_pos,
@@ -1551,6 +1649,11 @@
             cex.legend = cex.legend,
             ...
         )
+        if (is_last && geological_scale) {
+            .draw_geological_time_axis(
+                xlim, present_time, cex.axis = cex.axis, cex.lab = cex.lab
+            )
+        }
     }
 
     invisible(list(
@@ -1570,6 +1673,7 @@
         } else {
             tree_fraction
         },
+        geological_scale = geological_scale,
         bands = bands,
         panels = panels,
         halo_style = c(mean = mean_halo_style, variance = variance_halo_style),
@@ -1632,6 +1736,10 @@
 #'   are generated (`0` by default). `band_color` defaults to transparent grey.
 #' @param legend_pos Clade legend position accepted by [graphics::legend()], or
 #'   `FALSE`/`NULL` to suppress it. Default `"topright"`.
+#' @param geological_scale Logical. If `TRUE`, add geological periods below the
+#'   last moment panel using [palaeoverse::axis_geo()]. This requires
+#'   `time_orientation = "before_present"`, a tree panel, and the suggested
+#'   package \pkg{palaeoverse}. Default `FALSE`.
 #' @param ... Additional low-level graphical arguments forwarded to moment
 #'   panels and ultimately to [graphics::plot.default()], such as `main`,
 #'   `sub`, `las`, or `bty`. They do not style the tree panel.
@@ -1645,6 +1753,11 @@
 #' `variance_display` accepts `"both"`, `"expectation"`, `"median"`, or
 #' `"none"`. A requested median or quantile envelope is silently omitted when
 #' the reconstruction does not contain the required quantiles.
+#'
+#' With `geological_scale = TRUE`, the usual numerical ticks and the title
+#' `"Time before present (Ma)"` are drawn outside the geological-period row.
+#' Its range is derived from `xlim` and `present_time`; no geological age limit
+#' is hard-coded. The lower margin is enlarged automatically.
 #'
 #' `mean_envelope_style` and `variance_envelope_style` determine which envelope
 #' elements are drawn: `"ribbon"` draws only the filled region, `"lines"` draws
@@ -1730,6 +1843,13 @@
 #'   mean_style = list(halo_alpha = 0.35),
 #'   variance_style = list(median_lty = 3)
 #' )
+#'
+#' # Add geological periods to a reconstruction expressed before present.
+#' plot(
+#'   reconstruction,
+#'   time_orientation = "before_present",
+#'   geological_scale = TRUE
+#' )
 #' }
 #' @rdname plot.empirical_moment_reconstruction
 #' @export
@@ -1758,6 +1878,7 @@ plot.empirical_moment_reconstruction <- function(
     n_bands = 0L,
     band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
     legend_pos = "topright",
+    geological_scale = FALSE,
     ...
 ) {
     dots <- list(...)
@@ -1787,6 +1908,10 @@ plot.empirical_moment_reconstruction <- function(
     mean_envelope_style <- match.arg(mean_envelope_style)
     variance_envelope_style <- match.arg(variance_envelope_style)
     time_orientation <- match.arg(time_orientation)
+    if (!is.logical(geological_scale) || length(geological_scale) != 1L ||
+        is.na(geological_scale)) {
+        stop("geological_scale must be TRUE or FALSE.")
+    }
 
     available <- c(
         "tree",
@@ -1804,6 +1929,9 @@ plot.empirical_moment_reconstruction <- function(
     unavailable <- setdiff(panels, available)
     if (length(unavailable) > 0L) {
         stop("Requested panel is unavailable: ", paste(unavailable, collapse = ", "))
+    }
+    if (geological_scale && !"tree" %in% panels) {
+        stop("geological_scale requires a tree panel.")
     }
 
     style_lists <- list(
@@ -1908,6 +2036,7 @@ plot.empirical_moment_reconstruction <- function(
             trait_lwd = tree_options$trait_lwd,
             trait_axis = tree_options$trait_axis,
             trait_axis_label = tree_options$trait_axis_label,
+            geological_scale = geological_scale,
             tree_fraction = tree_options$tree_fraction,
             tree_height = tree_options$tree_height,
             moment_height = tree_options$moment_height,

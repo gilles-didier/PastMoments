@@ -30,6 +30,7 @@
   n_bands = 0L,
   band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
   legend_pos = "topright",
+  geological_scale = FALSE,
   ...
 )
 }
@@ -89,6 +90,11 @@ are generated (\code{0} by default). \code{band_color} defaults to transparent g
 \item{legend_pos}{Clade legend position accepted by \code{\link[graphics:legend]{graphics::legend()}}, or
 \code{FALSE}/\code{NULL} to suppress it. Default \code{"topright"}.}
 
+\item{geological_scale}{Logical. If \code{TRUE}, add geological periods below the
+last moment panel using \code{\link[palaeoverse:axis_geo]{palaeoverse::axis_geo()}}. This requires
+\code{time_orientation = "before_present"}, a tree panel, and the suggested
+package \pkg{palaeoverse}. Default \code{FALSE}.}
+
 \item{...}{Additional low-level graphical arguments forwarded to moment
 panels and ultimately to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
 \code{sub}, \code{las}, or \code{bty}. They do not style the tree panel.}
@@ -113,6 +119,11 @@ only be requested if the corresponding quantity is present in \code{x}.
 \code{variance_display} accepts \code{"both"}, \code{"expectation"}, \code{"median"}, or
 \code{"none"}. A requested median or quantile envelope is silently omitted when
 the reconstruction does not contain the required quantiles.
+
+With \code{geological_scale = TRUE}, the usual numerical ticks and the title
+\code{"Time before present (Ma)"} are drawn outside the geological-period row.
+Its range is derived from \code{xlim} and \code{present_time}; no geological age limit
+is hard-coded. The lower margin is enlarged automatically.
 
 \code{mean_envelope_style} and \code{variance_envelope_style} determine which envelope
 elements are drawn: \code{"ribbon"} draws only the filled region, \code{"lines"} draws
@@ -206,6 +217,13 @@ plot(
   common_style = list(halo_style = "hatched", halo_alpha = 0.2),
   mean_style = list(halo_alpha = 0.35),
   variance_style = list(median_lty = 3)
+)
+
+# Add geological periods to a reconstruction expressed before present.
+plot(
+  reconstruction,
+  time_orientation = "before_present",
+  geological_scale = TRUE
 )
 }
 }

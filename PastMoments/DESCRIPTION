@@ -27,6 +27,7 @@ Imports:
     utils
 Suggests:
     CompQuadForm,
+    palaeoverse,
     Qapprox,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3

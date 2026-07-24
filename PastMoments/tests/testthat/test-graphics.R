@@ -275,3 +275,51 @@ test_that("panel selection and the reduced public API are enforced", {
         "Unknown mean_style"
     )
 })
+
+
+test_that("geological scale validates its plotting context", {
+    result <- reconstruct_empirical_moments(
+        example_tree(), example_trait(),
+        times = seq(0.25, 2, length.out = 8),
+        sigma2 = 1, variance_probs = NULL
+    )
+
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+
+    expect_error(
+        plot(result, geological_scale = NA),
+        "must be TRUE or FALSE"
+    )
+    expect_error(
+        plot(
+            result, panels = c("mean", "variance"),
+            time_orientation = "before_present", geological_scale = TRUE
+        ),
+        "requires a tree panel"
+    )
+    expect_error(
+        plot(result, geological_scale = TRUE),
+        "requires time_orientation"
+    )
+
+    if (!requireNamespace("palaeoverse", quietly = TRUE)) {
+        expect_warning(
+            plot(
+                result, time_orientation = "before_present",
+                geological_scale = TRUE
+            ),
+            "package 'palaeoverse' is not installed"
+        )
+    } else {
+        info <- plot(
+            result, time_orientation = "before_present",
+            geological_scale = TRUE
+        )
+        expect_true(info$geological_scale)
+    }
+})
