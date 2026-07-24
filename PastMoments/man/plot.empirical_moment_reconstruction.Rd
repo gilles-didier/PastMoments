@@ -91,11 +91,32 @@ Shared graphical settings are inherited by the moment panels; panel-specific
 settings take precedence.
 }
 \details{
-\code{mean_style} supports \code{ylim}, \code{halo_style}, \code{halo_alpha},
-\code{expectation_lwd}, \code{envelope_lwd}, \code{envelope_lty}, and \code{ylim_expand}.
-\code{variance_style} supports \code{ylim}, \code{halo_style}, \code{halo_alpha},
-\code{expectation_lwd}, \code{median_lwd}, and \code{median_lty}. \code{tree_style} supports
-edge and trait widths, trait-axis settings, relative panel heights,
-margins, stem colouring, and overlap colours/policy. Unknown style names
-are rejected.
+\code{mean_envelope_style} and \code{variance_envelope_style} determine which envelope
+elements are drawn: \code{"ribbon"} draws only the filled region, \code{"lines"} draws
+only its lower and upper boundaries, \code{"both"} draws the region and its
+boundaries, and \code{"none"} suppresses the envelope. Halo options affect the
+filled region only, so they have no visible effect with \code{"lines"} or
+\code{"none"}.
+
+Halo settings may be supplied through \code{common_style} for both moment panels,
+then overridden in \code{mean_style} or \code{variance_style}. \code{halo_style = "solid"}
+uses a uniform transparent fill; \code{"hatched"} uses diagonal hatching.
+\code{halo_alpha} controls fill transparency from 0 (transparent) to 1 (opaque).
+For hatched halos, \code{hatch_density}, \code{hatch_angle}, and \code{hatch_lwd} control
+hatch density, angle in degrees, and line width. These three settings belong
+to \code{common_style}. \code{hatched_outline} toggles boundary lines around a hatched
+ribbon; \code{hatched_outline_lty}, \code{hatched_outline_lwd}, and
+\code{hatched_outline_alpha} control their line type, width, and transparency.
+
+\code{mean_style} additionally supports \code{ylim}, \code{expectation_lwd},
+\code{envelope_lwd}, \code{envelope_lty}, and \code{ylim_expand}. \code{variance_style}
+additionally supports \code{ylim}, \code{expectation_lwd}, \code{median_lwd}, and
+\code{median_lty}. \code{tree_style} supports edge and trait widths, trait-axis
+settings, relative panel heights, margins, stem colouring, and overlap
+colours/policy. Unknown style names are rejected.
+
+For example, a common hatched halo with a more opaque mean envelope can be
+requested with
+\code{common_style = list(halo_style = "hatched", halo_alpha = 0.2, hatch_density = 20, hatch_angle = 45)} and
+\code{mean_style = list(halo_alpha = 0.35)}.
 }

@@ -1610,13 +1610,36 @@
 #' @param ... Additional low-level graphical arguments forwarded to moment
 #'   panels.
 #' @return Plotting and layout metadata, invisibly.
-#' @details `mean_style` supports `ylim`, `halo_style`, `halo_alpha`,
-#'   `expectation_lwd`, `envelope_lwd`, `envelope_lty`, and `ylim_expand`.
-#'   `variance_style` supports `ylim`, `halo_style`, `halo_alpha`,
-#'   `expectation_lwd`, `median_lwd`, and `median_lty`. `tree_style` supports
-#'   edge and trait widths, trait-axis settings, relative panel heights,
-#'   margins, stem colouring, and overlap colours/policy. Unknown style names
-#'   are rejected.
+#' @details
+#' `mean_envelope_style` and `variance_envelope_style` determine which envelope
+#' elements are drawn: `"ribbon"` draws only the filled region, `"lines"` draws
+#' only its lower and upper boundaries, `"both"` draws the region and its
+#' boundaries, and `"none"` suppresses the envelope. Halo options affect the
+#' filled region only, so they have no visible effect with `"lines"` or
+#' `"none"`.
+#'
+#' Halo settings may be supplied through `common_style` for both moment panels,
+#' then overridden in `mean_style` or `variance_style`. `halo_style = "solid"`
+#' uses a uniform transparent fill; `"hatched"` uses diagonal hatching.
+#' `halo_alpha` controls fill transparency from 0 (transparent) to 1 (opaque).
+#' For hatched halos, `hatch_density`, `hatch_angle`, and `hatch_lwd` control
+#' hatch density, angle in degrees, and line width. These three settings belong
+#' to `common_style`. `hatched_outline` toggles boundary lines around a hatched
+#' ribbon; `hatched_outline_lty`, `hatched_outline_lwd`, and
+#' `hatched_outline_alpha` control their line type, width, and transparency.
+#'
+#' `mean_style` additionally supports `ylim`, `expectation_lwd`,
+#' `envelope_lwd`, `envelope_lty`, and `ylim_expand`. `variance_style`
+#' additionally supports `ylim`, `expectation_lwd`, `median_lwd`, and
+#' `median_lty`. `tree_style` supports edge and trait widths, trait-axis
+#' settings, relative panel heights, margins, stem colouring, and overlap
+#' colours/policy. Unknown style names are rejected.
+#'
+#' For example, a common hatched halo with a more opaque mean envelope can be
+#' requested with
+#' `common_style = list(halo_style = "hatched", halo_alpha = 0.2,
+#' hatch_density = 20, hatch_angle = 45)` and
+#' `mean_style = list(halo_alpha = 0.35)`.
 #' @rdname plot.empirical_moment_reconstruction
 #' @export
 plot.empirical_moment_reconstruction <- function(
