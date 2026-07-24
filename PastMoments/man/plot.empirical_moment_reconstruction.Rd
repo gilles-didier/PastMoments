@@ -24,7 +24,7 @@
   tree_style = list(),
   time_start = NULL,
   xlim = NULL,
-  time_scale = c("from_root", "before_present"),
+  time_orientation = c("from_root", "before_present"),
   present_time = NULL,
   bands = NULL,
   n_bands = 0L,
@@ -68,7 +68,7 @@ graphical settings. See Details.}
 
 \item{time_start, xlim}{Displayed time range.}
 
-\item{time_scale}{Whether time is measured from the root or before present.}
+\item{time_orientation}{Whether time is measured from the root or before present.}
 
 \item{present_time}{Present time used for the reverse time scale.}
 

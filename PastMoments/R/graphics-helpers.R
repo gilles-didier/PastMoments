@@ -337,12 +337,12 @@ make_clade_colors <- function(clades, colors = NULL,
 }
 
 
-.draw_time_axis <- function(xlim, time_scale = c("from_root", "before_present"),
+.draw_time_axis <- function(xlim, time_orientation = c("from_root", "before_present"),
                             present_time = NULL, side = 1L, n = 6L,
                             digits = 4L, ...) {
-    time_scale <- match.arg(time_scale)
+    time_orientation <- match.arg(time_orientation)
 
-    if (time_scale == "from_root") {
+    if (time_orientation == "from_root") {
         at <- pretty(xlim, n = n)
         at <- at[at >= xlim[1L] & at <= xlim[2L]]
         labels <- format(round(at, digits), trim = TRUE)
@@ -460,7 +460,7 @@ make_clade_colors <- function(clades, colors = NULL,
     ylim = NULL,
     xlab = NULL,
     ylab = NULL,
-    time_scale = c("from_root", "before_present"),
+    time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     draw_x_axis = TRUE,
     bands = NULL,
@@ -477,7 +477,7 @@ make_clade_colors <- function(clades, colors = NULL,
 ) {
     interval <- match.arg(interval)
     halo_style <- match.arg(halo_style)
-    time_scale <- match.arg(time_scale)
+    time_orientation <- match.arg(time_orientation)
     if (!is.logical(hatched_outline) || length(hatched_outline) != 1L ||
         is.na(hatched_outline)) {
         stop("hatched_outline must be TRUE or FALSE.")
@@ -603,7 +603,7 @@ make_clade_colors <- function(clades, colors = NULL,
     if (isTRUE(draw_x_axis)) {
         .draw_time_axis(
             xlim,
-            time_scale = time_scale,
+            time_orientation = time_orientation,
             present_time = present_time,
             cex.axis = cex.axis
         )

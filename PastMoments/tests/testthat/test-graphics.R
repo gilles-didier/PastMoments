@@ -48,7 +48,7 @@ test_that("time-before-present axis uses round displayed values", {
     present_time <- 9.73
     axis_info <- PastMoments:::.draw_time_axis(
         c(0.13, 9.47),
-        time_scale = "before_present",
+        time_orientation = "before_present",
         present_time = present_time
     )
     displayed_ticks <- as.numeric(axis_info$labels)

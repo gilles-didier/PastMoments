@@ -18,3 +18,4 @@
   (`mean_envelope_style`). Variance central curves are selected with
   `variance_display`; the former interval and median options were replaced by
   the corresponding envelope and display options.
+* Renamed the plot argument `time_scale` to `time_orientation`.

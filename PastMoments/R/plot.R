@@ -21,7 +21,7 @@
 ##   the hatched-region outline.
 ## @param time_start,xlim,ylim Displayed time and value ranges.
 ## @param xlab,ylab Axis labels.
-## @param time_scale Whether time is measured from the root or before present.
+## @param time_orientation Whether time is measured from the root or before present.
 ## @param present_time Present time used for the reverse time scale.
 ## @param draw_x_axis Whether to draw the horizontal axis.
 ## @param bands,n_bands,band_color Optional alternating time bands.
@@ -51,7 +51,7 @@
     ylim = NULL,
     xlab = NULL,
     ylab = "Empirical mean",
-    time_scale = c("from_root", "before_present"),
+    time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     draw_x_axis = TRUE,
     bands = NULL,
@@ -65,9 +65,9 @@
     cex.legend = 1.0,
     ...
 ) {
-    time_scale <- match.arg(time_scale)
+    time_orientation <- match.arg(time_orientation)
     if (is.null(xlab)) {
-        xlab <- if (time_scale == "from_root") "Time from root" else "Time before present"
+        xlab <- if (time_orientation == "from_root") "Time from root" else "Time before present"
     }
 
     .plot_empirical_quantity(
@@ -95,7 +95,7 @@
         ylim = ylim,
         xlab = xlab,
         ylab = ylab,
-        time_scale = time_scale,
+        time_orientation = time_orientation,
         present_time = present_time,
         draw_x_axis = draw_x_axis,
         bands = bands,
@@ -138,7 +138,7 @@
 ## @param envelope_lwd,envelope_lty Style of envelope boundary lines.
 ## @param time_start,xlim,ylim Displayed time and value ranges.
 ## @param xlab,ylab Axis labels.
-## @param time_scale Whether time is measured from the root or before present.
+## @param time_orientation Whether time is measured from the root or before present.
 ## @param present_time Present time used for the reverse time scale.
 ## @param draw_x_axis Whether to draw the horizontal axis.
 ## @param bands,n_bands,band_color Optional alternating time bands.
@@ -175,7 +175,7 @@
     ylim = NULL,
     xlab = NULL,
     ylab = "Empirical mean",
-    time_scale = c("from_root", "before_present"),
+    time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     draw_x_axis = TRUE,
     bands = NULL,
@@ -196,7 +196,7 @@
     envelope <- match.arg(envelope)
     spread <- match.arg(spread)
     halo_style <- match.arg(halo_style)
-    time_scale <- match.arg(time_scale)
+    time_orientation <- match.arg(time_orientation)
     if (!is.logical(hatched_outline) || length(hatched_outline) != 1L || is.na(hatched_outline)) {
         stop("hatched_outline must be TRUE or FALSE.")
     }
@@ -316,7 +316,7 @@
     }
 
     if (is.null(xlab)) {
-        xlab <- if (time_scale == "from_root") {
+        xlab <- if (time_orientation == "from_root") {
             "Time from root"
         } else {
             "Time before present"
@@ -392,7 +392,7 @@
     if (isTRUE(draw_x_axis)) {
         .draw_time_axis(
             xlim,
-            time_scale = time_scale,
+            time_orientation = time_orientation,
             present_time = present_time,
             cex.axis = cex.axis
         )
@@ -474,7 +474,7 @@
 ## @param show_median Whether to draw an available median.
 ## @param time_start,xlim,ylim Displayed time and value ranges.
 ## @param xlab,ylab Axis labels.
-## @param time_scale Whether time is measured from the root or before present.
+## @param time_orientation Whether time is measured from the root or before present.
 ## @param present_time Present time used for the reverse time scale.
 ## @param draw_x_axis Whether to draw the horizontal axis.
 ## @param bands,n_bands,band_color Optional alternating time bands.
@@ -509,7 +509,7 @@
     ylim = NULL,
     xlab = NULL,
     ylab = "Empirical variance",
-    time_scale = c("from_root", "before_present"),
+    time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     draw_x_axis = TRUE,
     bands = NULL,
@@ -527,9 +527,9 @@
     cex.legend = 1.0,
     ...
 ) {
-    time_scale <- match.arg(time_scale)
+    time_orientation <- match.arg(time_orientation)
     if (is.null(xlab)) {
-        xlab <- if (time_scale == "from_root") "Time from root" else "Time before present"
+        xlab <- if (time_orientation == "from_root") "Time from root" else "Time before present"
     }
 
     .plot_empirical_quantity(
@@ -559,7 +559,7 @@
         ylim = ylim,
         xlab = xlab,
         ylab = ylab,
-        time_scale = time_scale,
+        time_orientation = time_orientation,
         present_time = present_time,
         draw_x_axis = draw_x_axis,
         bands = bands,
@@ -596,7 +596,7 @@
 ##   hatched-region outlines.
 ## @param variance_display Central variance curves to draw.
 ## @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
-## @param time_scale Whether time is measured from the root or before present.
+## @param time_orientation Whether time is measured from the root or before present.
 ## @param present_time Present time used for the reverse time scale.
 ## @param bands,n_bands,band_color Optional alternating time bands.
 ## @param legend_pos Clade legend position, or `FALSE`.
@@ -640,7 +640,7 @@
     xlim = NULL,
     mean_ylim = NULL,
     variance_ylim = NULL,
-    time_scale = c("from_root", "before_present"),
+    time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     bands = NULL,
     n_bands = 0L,
@@ -658,7 +658,7 @@
     variance_halo_alpha_missing <- missing(variance_halo_alpha)
 
     .validate_reconstruction_plot_data(x)
-    time_scale <- match.arg(time_scale)
+    time_orientation <- match.arg(time_orientation)
     mean_display <- match.arg(mean_display)
     mean_envelope <- match.arg(mean_envelope)
     variance_display <- match.arg(variance_display)
@@ -740,7 +740,7 @@
             hatched_outline_lwd = hatched_outline_lwd,
             hatched_outline_alpha = hatched_outline_alpha,
             time_start = time_start, xlim = xlim, ylim = mean_ylim,
-            time_scale = time_scale, present_time = present_time,
+            time_orientation = time_orientation, present_time = present_time,
             draw_x_axis = FALSE, bands = bands, band_color = band_color,
             legend_pos = legend_pos, cex.lab = cex.lab,
             cex.axis = cex.axis, cex.legend = cex.legend, ...
@@ -770,7 +770,7 @@
             time_start = time_start,
             xlim = xlim,
             ylim = mean_ylim,
-            time_scale = time_scale,
+            time_orientation = time_orientation,
             present_time = present_time,
             draw_x_axis = FALSE,
             bands = bands,
@@ -807,7 +807,7 @@
         time_start = time_start,
         xlim = xlim,
         ylim = variance_ylim,
-        time_scale = time_scale,
+        time_orientation = time_orientation,
         present_time = present_time,
         draw_x_axis = TRUE,
         bands = bands,
@@ -1081,7 +1081,7 @@
 ##   hatched-region outlines.
 ## @param variance_display Central variance curves to draw.
 ## @param time_start,xlim,mean_ylim,variance_ylim Displayed ranges.
-## @param time_scale Whether time is measured from the root or before present.
+## @param time_orientation Whether time is measured from the root or before present.
 ## @param present_time Present time used for the reverse time scale.
 ## @param bands,n_bands,band_color Optional alternating time bands.
 ## @param tree_lwd,trait_lwd Widths of tree edges and terminal trait bars.
@@ -1139,7 +1139,7 @@
     xlim = NULL,
     mean_ylim = NULL,
     variance_ylim = NULL,
-    time_scale = c("from_root", "before_present"),
+    time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     bands = NULL,
     n_bands = 0L,
@@ -1185,7 +1185,7 @@
     mean_display <- match.arg(mean_display)
     mean_envelope <- match.arg(mean_envelope)
     variance_display <- match.arg(variance_display)
-    time_scale <- match.arg(time_scale)
+    time_orientation <- match.arg(time_orientation)
     mean_envelope_style <- match.arg(mean_envelope_style)
     variance_envelope_style <- match.arg(variance_envelope_style)
     if (!is.null(halo_style)) {
@@ -1447,7 +1447,7 @@
                 time_start = time_start,
                 xlim = xlim,
                 ylim = mean_ylim,
-                time_scale = time_scale,
+                time_orientation = time_orientation,
                 present_time = present_time,
                 draw_x_axis = is_last,
                 bands = bands,
@@ -1483,7 +1483,7 @@
                 time_start = time_start,
                 xlim = xlim,
                 ylim = mean_ylim,
-                time_scale = time_scale,
+                time_orientation = time_orientation,
                 present_time = present_time,
                 draw_x_axis = is_last,
                 bands = bands,
@@ -1527,7 +1527,7 @@
             time_start = time_start,
             xlim = xlim,
             ylim = variance_ylim,
-            time_scale = time_scale,
+            time_orientation = time_orientation,
             present_time = present_time,
             draw_x_axis = is_last,
             bands = bands,
@@ -1603,7 +1603,7 @@
 #' @param mean_style,variance_style,tree_style Named lists of panel-specific
 #'   graphical settings. See Details.
 #' @param time_start,xlim Displayed time range.
-#' @param time_scale Whether time is measured from the root or before present.
+#' @param time_orientation Whether time is measured from the root or before present.
 #' @param present_time Present time used for the reverse time scale.
 #' @param bands,n_bands,band_color Optional alternating time bands.
 #' @param legend_pos Clade legend position, or `FALSE`.
@@ -1661,7 +1661,7 @@ plot.empirical_moment_reconstruction <- function(
     tree_style = list(),
     time_start = NULL,
     xlim = NULL,
-    time_scale = c("from_root", "before_present"),
+    time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     bands = NULL,
     n_bands = 0L,
@@ -1695,7 +1695,7 @@ plot.empirical_moment_reconstruction <- function(
     variance_display <- match.arg(variance_display)
     mean_envelope_style <- match.arg(mean_envelope_style)
     variance_envelope_style <- match.arg(variance_envelope_style)
-    time_scale <- match.arg(time_scale)
+    time_orientation <- match.arg(time_orientation)
 
     available <- c(
         "tree",
@@ -1780,7 +1780,7 @@ plot.empirical_moment_reconstruction <- function(
 
     base_args <- list(
         x = x, clades = clades, colors = colors, palette = palette,
-        time_start = time_start, xlim = xlim, time_scale = time_scale,
+        time_start = time_start, xlim = xlim, time_orientation = time_orientation,
         present_time = present_time, bands = bands, n_bands = n_bands,
         band_color = band_color, legend_pos = legend_pos,
         hatch_density = common$hatch_density, hatch_angle = common$hatch_angle,
