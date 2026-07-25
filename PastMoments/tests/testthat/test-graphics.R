@@ -128,6 +128,43 @@ test_that("trait axis label is validated", {
     )
 })
 
+test_that("axis typography enlarges spacing and works in every layout", {
+    normal <- PastMoments:::.axis_text_layout(1.35, 1)
+    large <- PastMoments:::.axis_text_layout(2.5, 2)
+    expect_gte(normal$mgp[2L], 1)
+    expect_gt(large$mgp[1L], normal$mgp[1L])
+    expect_gt(large$mgp[2L], normal$mgp[2L])
+    expect_gt(large$margin, normal$margin)
+
+    result <- reconstruct_empirical_moments(
+        example_tree(),
+        example_trait(),
+        times = seq(0.25, 2, length.out = 8),
+        sigma2 = 1,
+        variance_probs = NULL
+    )
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename, width = 9, height = 9)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+
+    large_text <- list(cex.lab = 2.5, cex.axis = 2, cex.legend = 1.8)
+    expect_invisible(plot(
+        result, panels = "mean", common_style = large_text
+    ))
+    expect_invisible(plot(
+        result, panels = c("mean", "variance"),
+        variance_envelope_style = "none", common_style = large_text
+    ))
+    expect_invisible(plot(
+        result, variance_envelope_style = "none",
+        common_style = large_text,
+        tree_style = list(trait_axis_label = "Measured trait")
+    ))
+})
+
 
 test_that("empirical-spread plotting choices are explicit and compatible", {
     tree <- example_tree()
@@ -296,6 +333,10 @@ test_that("geological scale validates its plotting context", {
         "must be TRUE or FALSE"
     )
     expect_error(
+        plot(result, geological_background_alpha = 2),
+        "must be a finite scalar in \\[0, 1\\]"
+    )
+    expect_error(
         plot(
             result, panels = c("mean", "variance"),
             time_orientation = "before_present", geological_scale = TRUE
@@ -321,5 +362,6 @@ test_that("geological scale validates its plotting context", {
             geological_scale = TRUE
         )
         expect_true(info$geological_scale)
+        expect_equal(info$geological_background_alpha, 0.12)
     }
 })

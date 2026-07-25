@@ -2,6 +2,31 @@
 ## Private panel renderers
 ## =============================================================================
 
+.axis_text_layout <- function(cex.lab, cex.axis, minimum_margin = 4.2) {
+    values <- c(cex.lab = cex.lab, cex.axis = cex.axis)
+    if (!is.numeric(values) || any(!is.finite(values)) || any(values <= 0)) {
+        stop("cex.lab and cex.axis must be strictly positive finite scalars.")
+    }
+
+    # `mgp` and `mar` are expressed in text lines, whereas cex.lab and
+    # cex.axis enlarge the glyphs without moving their baselines. Increase both
+    # the baseline separation and the available margin as the text grows.
+    # Keep horizontal tick labels fully below the axis. Values below one text
+    # line make enlarged glyphs straddle the axis rather than clear it.
+    axis_line <- max(1, 0.7 * unname(values[["cex.axis"]]))
+    label_line <- axis_line + max(
+        1.45,
+        0.85 * unname(values[["cex.axis"]]) +
+            0.55 * unname(values[["cex.lab"]])
+    )
+    margin <- max(
+        minimum_margin,
+        label_line + 0.85 * unname(values[["cex.lab"]])
+    )
+
+    list(mgp = c(label_line, axis_line, 0), margin = margin)
+}
+
 ## Plot the reconstructed empirical mean
 ##
 ## The solid curve is the conditional expectation. Since the empirical mean is
@@ -57,6 +82,9 @@
     bands = NULL,
     n_bands = 0L,
     band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    geological_periods = NULL,
+    geological_present_time = NULL,
+    geological_background_alpha = 0.12,
     legend_pos = "topright",
     show_expectation = TRUE,
     expectation_lwd = 2,
@@ -101,6 +129,9 @@
         bands = bands,
         n_bands = n_bands,
         band_color = band_color,
+        geological_periods = geological_periods,
+        geological_present_time = geological_present_time,
+        geological_background_alpha = geological_background_alpha,
         legend_pos = legend_pos,
         cex.lab = cex.lab,
         cex.axis = cex.axis,
@@ -181,6 +212,9 @@
     bands = NULL,
     n_bands = 0L,
     band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    geological_periods = NULL,
+    geological_present_time = NULL,
+    geological_background_alpha = 0.12,
     legend_pos = "topright",
     spread_legend = FALSE,
     spread_legend_pos = "topleft",
@@ -338,6 +372,11 @@
         ...
     )
 
+    .draw_geological_background(
+        geological_periods,
+        present_time = geological_present_time,
+        alpha = geological_background_alpha
+    )
     .draw_time_bands(bands, band_color)
 
     for (nm in clade_names) {
@@ -715,8 +754,12 @@
     }, add = TRUE)
 
     graphics::layout(matrix(c(1, 2), ncol = 1L), heights = panel_heights)
+    text_layout <- .axis_text_layout(cex.lab, cex.axis)
 
-    graphics::par(mar = c(0, 4.2, 1.0, 0.8))
+    graphics::par(
+        mar = c(0, text_layout$margin, 1.0, 0.8),
+        mgp = text_layout$mgp
+    )
     mean_expectation <- mean_display == "expectation"
     variance_expectation <- variance_display %in% c("both", "expectation")
     variance_median <- variance_display %in% c("both", "median")
@@ -783,7 +826,10 @@
         )
     }
 
-    graphics::par(mar = c(4.2, 4.2, 0, 0.8))
+    graphics::par(
+        mar = c(text_layout$margin, text_layout$margin, 0, 0.8),
+        mgp = text_layout$mgp
+    )
     variance_info <- .plot_empirical_variance_panel(
         x,
         clades = clades,
@@ -1045,8 +1091,7 @@
 }
 
 
-.draw_geological_time_axis <- function(xlim, present_time, cex.axis = 1,
-                                       cex.lab = 1.35) {
+.get_geological_periods <- function(xlim, present_time) {
     displayed_range <- sort(present_time - xlim)
     scale_data <- new.env(parent = emptyenv())
     utils::data(
@@ -1066,7 +1111,7 @@
             "geological scale has been omitted.",
             call. = FALSE
         )
-        return(invisible(FALSE))
+        return(NULL)
     }
 
     # axis_geo() 1.5.0 filters intervals with strict inequalities. Clip only
@@ -1080,33 +1125,82 @@
     periods$max_ma <- pmin(
         periods$max_ma, displayed_range[2L] - endpoint_tol
     )
+    periods
+}
 
+
+.draw_geological_background <- function(periods, present_time, alpha = 0.12) {
+    if (is.null(periods) || alpha <= 0) {
+        return(invisible(NULL))
+    }
+    usr <- graphics::par("usr")
+    graphics::rect(
+        xleft = pmax(usr[1L], present_time - periods$max_ma),
+        xright = pmin(usr[2L], present_time - periods$min_ma),
+        ybottom = usr[3L],
+        ytop = usr[4L],
+        col = grDevices::adjustcolor(periods$colour, alpha.f = alpha),
+        border = NA
+    )
+    invisible(NULL)
+}
+
+
+.draw_geological_time_axis <- function(xlim, present_time, periods,
+                                       cex.axis = 1, cex.lab = 1.35) {
+    if (is.null(periods)) {
+        return(invisible(FALSE))
+    }
+    displayed_range <- sort(present_time - xlim)
     tick_at <- pretty(displayed_range, n = 6L)
     tick_at <- tick_at[
         tick_at >= displayed_range[1L] & tick_at <= displayed_range[2L]
     ]
     tick_labels <- format(round(tick_at, 4L), trim = TRUE)
+    text_layout <- .axis_text_layout(cex.lab, cex.axis)
+    usr <- graphics::par("usr")
+    # Give enlarged geological labels a proportionally taller strip; otherwise
+    # axis_geo(autofit = TRUE) silently shrinks them back to fit the fixed box.
+    strip_height <- 0.065 * max(1, cex.axis)
+    strip_bottom <- usr[3L] - strip_height * diff(usr[3:4])
 
     palaeoverse::axis_geo(
         side = 1,
         intervals = periods,
-        height = 0.065,
+        height = strip_height,
         lab = TRUE,
-        lab_size = 0.85,
+        lab_size = cex.axis,
         abbr = FALSE,
         center_end_labels = TRUE,
         autofit = TRUE,
-        tick_at = tick_at,
-        tick_labels = tick_labels,
-        title = "Time before present (Ma)",
+        # axis_geo() places enlarged tick labels too close to the strip. Let it
+        # draw the geological intervals only; ticks and title are added below
+        # with the same typography rules as the other panels.
+        tick_at = numeric(),
+        tick_labels = FALSE,
+        title = NULL,
         phylo = TRUE,
         root.time = present_time,
+        cex.axis = cex.axis
+    )
+    graphics::axis(
+        side = 1,
+        pos = strip_bottom,
+        at = present_time - tick_at,
+        labels = tick_labels,
         cex.axis = cex.axis,
-        # mtext() scales `cex` directly, whereas the other panel titles use
-        # plot.default()'s `cex.lab` scale (whose package default is 1.35).
-        # Normalise here so the geological-axis title has the same visual size.
-        cex = cex.lab / 1.35,
-        mgp = c(2.7, 0.45, 0)
+        mgp = text_layout$mgp,
+        xpd = NA
+    )
+    strip_lines <- abs(
+        graphics::grconvertY(usr[3L], from = "user", to = "lines") -
+            graphics::grconvertY(strip_bottom, from = "user", to = "lines")
+    )
+    graphics::title(
+        xlab = "Time before present (Ma)",
+        line = strip_lines + text_layout$mgp[1L],
+        cex.lab = cex.lab,
+        xpd = NA
     )
     invisible(TRUE)
 }
@@ -1218,6 +1312,7 @@
     trait_axis = TRUE,
     trait_axis_label = "Trait value",
     geological_scale = FALSE,
+    geological_background_alpha = 0.12,
     legend_pos = "topright",
     cex.lab = 1.35,
     cex.axis = 1.0,
@@ -1274,6 +1369,13 @@
             call. = FALSE
         )
         geological_scale <- FALSE
+    }
+    if (!is.numeric(geological_background_alpha) ||
+        length(geological_background_alpha) != 1L ||
+        !is.finite(geological_background_alpha) ||
+        geological_background_alpha < 0 ||
+        geological_background_alpha > 1) {
+        stop("geological_background_alpha must be a finite scalar in [0, 1].")
     }
     if (!is.null(halo_style)) {
         if (mean_halo_style_missing) {
@@ -1369,6 +1471,14 @@
     if (is.null(present_time)) {
         present_time <- max(.compute_node_depths(tree))
     }
+    geological_periods <- if (geological_scale) {
+        .get_geological_periods(xlim, present_time)
+    } else {
+        NULL
+    }
+    if (geological_scale && is.null(geological_periods)) {
+        geological_scale <- FALSE
+    }
     bands <- .resolve_plot_bands(xlim, bands, n_bands)
 
     cw <- stats::reorder(tree, order = "cladewise")
@@ -1423,19 +1533,23 @@
     )
 
     ## --- Tree panel -------------------------------------------------------
+    text_layout <- .axis_text_layout(cex.lab, cex.axis)
     trait_label_margin <- if (!isTRUE(trait_axis)) {
         0
     } else if (is.null(trait_axis_label)) {
-        1
+        text_layout$mgp[2L] + 0.85 * cex.axis
     } else {
-        2.4
+        text_layout$margin
     }
     tree_bottom_margin <- if (n_moment_panels > 0L) 0 else trait_label_margin
     graphics::par(
         # Both panels in this layout row must use the same bottom margin to
         # preserve the vertical alignment of tips and terminal trait bars.
-        mar = c(tree_bottom_margin, left_margin, 0.8, right_margin),
-        xaxs = "i", yaxs = "i"
+        mar = c(
+            tree_bottom_margin, max(left_margin, text_layout$margin),
+            0.8, right_margin
+        ),
+        mgp = text_layout$mgp, xaxs = "i", yaxs = "i"
     )
 
     ape::plot.phylo(
@@ -1453,15 +1567,22 @@
     tip_y <- last$yy[seq_along(cw$tip.label)]
     names(tip_y) <- cw$tip.label
 
+    .draw_geological_background(
+        geological_periods,
+        present_time = present_time,
+        alpha = geological_background_alpha
+    )
     if (!is.null(bands)) {
         .draw_time_bands(bands, band_color)
+    }
+    if (!is.null(geological_periods) || !is.null(bands)) {
         .redraw_phylogram_edges(cw, tree_colors$edge, tree_lwd)
     }
 
     ## --- Terminal trait bars ---------------------------------------------
     graphics::par(
         mar = c(tree_bottom_margin, 0.2, 0.8, 1.0),
-        xaxs = "i", yaxs = "i"
+        mgp = text_layout$mgp, xaxs = "i", yaxs = "i"
     )
 
     trait_ordered <- trait[cw$tip.label]
@@ -1474,9 +1595,10 @@
         xr <- xr + c(-delta, delta)
     }
     baseline <- if (xr[1L] < 0 && xr[2L] > 0) 0 else xr[1L]
+    trait_xlim <- grDevices::extendrange(xr, f = 0.04)
 
     graphics::plot(
-        xr, tree_ylim,
+        trait_xlim, tree_ylim,
         type = "n", axes = FALSE,
         xlab = "", ylab = "",
         xaxs = "i", yaxs = "i"
@@ -1497,12 +1619,16 @@
         # trait axis inside the plot.
         annotation_xpd <- if (n_moment_panels > 0L) NA else FALSE
         graphics::axis(
-            1, cex.axis = 0.8, mgp = c(1, 0.3, 0), xpd = annotation_xpd
+            1, cex.axis = cex.axis, mgp = text_layout$mgp,
+            xpd = annotation_xpd
         )
         if (!is.null(trait_axis_label)) {
-            graphics::mtext(
-                trait_axis_label, side = 1, line = 1.35,
-                cex = cex.axis, xpd = annotation_xpd
+            # Use title(), exactly as plot.default() does for the mean and
+            # variance panels. This avoids a device-dependent size difference
+            # between mtext(cex = ...) and title(cex.lab = ...).
+            graphics::title(
+                xlab = trait_axis_label, line = text_layout$mgp[1L],
+                cex.lab = cex.lab, adj = 1, xpd = annotation_xpd
             )
         }
     }
@@ -1519,9 +1645,17 @@
         is_last <- panel_index == n_moment_panels
         graphics::par(
             mar = c(
-                if (is_last && geological_scale) 7.2 else if (is_last) 4.2 else 0,
-                left_margin, 0., right_margin
-            )
+                if (is_last && geological_scale) {
+                    max(
+                        7.2,
+                        text_layout$margin + 2 + 1.5 * cex.axis
+                    )
+                } else if (is_last) {
+                    text_layout$margin
+                } else 0,
+                max(left_margin, text_layout$margin), 0., right_margin
+            ),
+            mgp = text_layout$mgp
         )
 
         if (mean_envelope %in%
@@ -1554,6 +1688,9 @@
                 draw_x_axis = is_last && !geological_scale,
                 bands = bands,
                 band_color = band_color,
+                geological_periods = geological_periods,
+                geological_present_time = present_time,
+                geological_background_alpha = geological_background_alpha,
                 legend_pos = clade_legend_pos,
                 cex.lab = cex.lab,
                 cex.axis = cex.axis,
@@ -1590,6 +1727,9 @@
                 draw_x_axis = is_last && !geological_scale,
                 bands = bands,
                 band_color = band_color,
+                geological_periods = geological_periods,
+                geological_present_time = present_time,
+                geological_background_alpha = geological_background_alpha,
                 legend_pos = clade_legend_pos,
                 cex.lab = cex.lab,
                 cex.axis = cex.axis,
@@ -1599,7 +1739,8 @@
         }
         if (is_last && geological_scale) {
             .draw_geological_time_axis(
-                xlim, present_time, cex.axis = cex.axis, cex.lab = cex.lab
+                xlim, present_time, geological_periods,
+                cex.axis = cex.axis, cex.lab = cex.lab
             )
         }
     }
@@ -1609,9 +1750,17 @@
         is_last <- panel_index == n_moment_panels
         graphics::par(
             mar = c(
-                if (is_last && geological_scale) 7.2 else if (is_last) 4.2 else 0,
-                left_margin, 0., right_margin
-            )
+                if (is_last && geological_scale) {
+                    max(
+                        7.2,
+                        text_layout$margin + 2 + 1.5 * cex.axis
+                    )
+                } else if (is_last) {
+                    text_layout$margin
+                } else 0,
+                max(left_margin, text_layout$margin), 0., right_margin
+            ),
+            mgp = text_layout$mgp
         )
 
         variance_info <- .plot_empirical_variance_panel(
@@ -1642,6 +1791,9 @@
             draw_x_axis = is_last && !geological_scale,
             bands = bands,
             band_color = band_color,
+            geological_periods = geological_periods,
+            geological_present_time = present_time,
+            geological_background_alpha = geological_background_alpha,
             legend_pos = if (has_mean) FALSE else clade_legend_pos,
             summary_legend = variance_display != "none",
             cex.lab = cex.lab,
@@ -1651,7 +1803,8 @@
         )
         if (is_last && geological_scale) {
             .draw_geological_time_axis(
-                xlim, present_time, cex.axis = cex.axis, cex.lab = cex.lab
+                xlim, present_time, geological_periods,
+                cex.axis = cex.axis, cex.lab = cex.lab
             )
         }
     }
@@ -1674,6 +1827,7 @@
             tree_fraction
         },
         geological_scale = geological_scale,
+        geological_background_alpha = geological_background_alpha,
         bands = bands,
         panels = panels,
         halo_style = c(mean = mean_halo_style, variance = variance_halo_style),
@@ -1740,31 +1894,95 @@
 #'   last moment panel using [palaeoverse::axis_geo()]. This requires
 #'   `time_orientation = "before_present"`, a tree panel, and the suggested
 #'   package \pkg{palaeoverse}. Default `FALSE`.
+#' @param geological_background_alpha Opacity of the geological-period colours
+#'   drawn behind every time-based panel when `geological_scale = TRUE`.
+#'   Must lie in `[0, 1]`; `0` suppresses the coloured backgrounds. Default
+#'   `0.12`.
 #' @param ... Additional low-level graphical arguments forwarded to moment
 #'   panels and ultimately to [graphics::plot.default()], such as `main`,
 #'   `sub`, `las`, or `bty`. They do not style the tree panel.
 #' @return Plotting and layout metadata, invisibly.
 #' @details
-#' ## Top-level display options
+#' The following sections form an exhaustive reference to the options accepted
+#' by this method. Options passed in a `*_style` list are deliberately separated
+#' from top-level options; unknown names in a style list cause an error.
 #'
-#' `panels` controls which panels exist. Irrespective of the order supplied,
-#' they are displayed in the canonical order tree, mean, variance. A panel can
-#' only be requested if the corresponding quantity is present in `x`.
-#' `variance_display` accepts `"both"`, `"expectation"`, `"median"`, or
-#' `"none"`. A requested median or quantile envelope is silently omitted when
-#' the reconstruction does not contain the required quantiles.
+#' ## General options
 #'
-#' With `geological_scale = TRUE`, the usual numerical ticks and the title
-#' `"Time before present (Ma)"` are drawn outside the geological-period row.
-#' Its range is derived from `xlim` and `present_time`; no geological age limit
-#' is hard-coded. The lower margin is enlarged automatically.
+#' - `panels = NULL`: panels to display, chosen from `"tree"`, `"mean"`, and
+#'   `"variance"`. `NULL` selects every available panel. Irrespective of the
+#'   supplied order, panels are drawn in canonical tree--mean--variance order.
+#' - `colors = NULL`: clade colours. A named vector matches colours to clade
+#'   names; missing or unnamed colours are completed from `palette`.
+#' - `palette = "Dark 3"`: HCL palette used to generate missing clade colours.
+#' - `legend_pos = "topright"`: position of the clade legend, using any value
+#'   accepted by [graphics::legend()]; `FALSE` or `NULL` suppresses it.
+#' - `common_style = list()`: styles shared by the mean and variance panels.
+#'   Its complete set of names is listed under `common_style` below.
+#' - `mean_style = list()`, `variance_style = list()`, `tree_style = list()`:
+#'   styles local to one panel. Their complete sets of names are listed below.
+#' - `...`: additional arguments for [graphics::plot.default()] in the moment
+#'   panels, for example `main`, `sub`, `las`, or `bty`. These arguments do not
+#'   style the tree panel.
 #'
-#' `mean_envelope_style` and `variance_envelope_style` determine which envelope
-#' elements are drawn: `"ribbon"` draws only the filled region, `"lines"` draws
-#' only its lower and upper boundaries, `"both"` draws the region and its
-#' boundaries, and `"none"` suppresses the envelope. Halo options affect the
-#' filled region only, so they have no visible effect with `"lines"` or
-#' `"none"`.
+#' ## Time axis, bands, and geological scale
+#'
+#' - `time_start = NULL`: nonnegative lower time cutoff. `NULL` is interpreted
+#'   as `0`.
+#' - `xlim = NULL`: increasing two-element displayed time range. `NULL` uses
+#'   the available range after applying `time_start`.
+#' - `time_orientation = "from_root"`: axis direction; use `"before_present"`
+#'   for ages measured backward from the present.
+#' - `present_time = NULL`: present used by `"before_present"`. `NULL` uses the
+#'   greatest node depth in the stored tree.
+#' - `bands = NULL`: explicit numeric boundaries for alternating vertical time
+#'   bands.
+#' - `n_bands = 0`: number of equally spaced alternating bands generated when
+#'   `bands` is `NULL`; zero draws no bands.
+#' - `band_color = adjustcolor("grey", alpha.f = 0.10)`: band colour.
+#' - `geological_scale = FALSE`: add a geological-period axis below the last
+#'   moment panel. This requires a tree panel, `time_orientation =
+#'   "before_present"`, and the suggested package \pkg{palaeoverse}.
+#' - `geological_background_alpha = 0.12`: opacity in `[0, 1]` of geological
+#'   period colours behind all time-based panels; zero suppresses them.
+#'
+#' With `geological_scale = TRUE`, numerical ticks and the title
+#' `"Time before present (Ma)"` are placed outside the geological-period row.
+#' The range is derived from `xlim` and `present_time`; no geological age limit
+#' is hard-coded. The terminal-trait inset is not shaded because its horizontal
+#' axis represents the trait rather than time.
+#'
+#' ## Mean-panel options
+#'
+#' - `mean_display = "expectation"`: draw the expected empirical mean;
+#'   `"none"` suppresses the central curve.
+#' - `mean_envelope = "conditional_quantiles"`: envelope quantity. Other
+#'   choices are `"expected_sd"`, `"sqrt_expected_variance"`, and `"none"`.
+#' - `mean_envelope_legend = FALSE`: identify an `"expected_sd"` or
+#'   `"sqrt_expected_variance"` envelope in a legend.
+#' - `mean_envelope_style = "ribbon"`: envelope rendering; `"lines"` draws
+#'   boundaries only, `"both"` draws ribbon and boundaries, and `"none"`
+#'   suppresses both.
+#' - `mean_envelope_probs = NULL`: two interval probabilities, such as
+#'   `c(0.025, 0.975)`; `NULL` selects the outermost available interval.
+#' - `mean_style = list()`: panel styles listed under `mean_style` below.
+#'
+#' ## Variance-panel options
+#'
+#' - `variance_display = "both"`: central curves to draw. Other choices are
+#'   `"expectation"`, `"median"`, and `"none"`.
+#' - `variance_envelope_style = "ribbon"`: envelope rendering; `"lines"` draws
+#'   boundaries only, `"both"` draws ribbon and boundaries, and `"none"`
+#'   suppresses both.
+#' - `variance_envelope_probs = NULL`: two interval probabilities, such as
+#'   `c(0.025, 0.975)`; `NULL` selects the outermost available interval.
+#' - `variance_style = list()`: panel styles listed under `variance_style`
+#'   below.
+#'
+#' A requested median or quantile envelope is silently omitted when the
+#' reconstruction does not contain the required quantiles. Halo options affect
+#' ribbons only and therefore have no visible effect when the corresponding
+#' envelope style is `"lines"` or `"none"`.
 #'
 #' ## `common_style`
 #'
@@ -1781,7 +1999,9 @@
 #'   borders.
 #' - `expectation_lwd = 2`: expectation-curve width.
 #' - `cex.lab = 1.35`, `cex.axis = 1`, `cex.legend = 1`: label, axis-text,
-#'   and legend-text scaling.
+#'   and legend-text scaling. These settings also control the terminal-trait
+#'   axis (`cex.lab` for its title and `cex.axis` for its tick labels). Axis
+#'   spacing and plot margins expand automatically when either value grows.
 #'
 #' ## `mean_style`
 #'
@@ -1803,6 +2023,8 @@
 #' - `median_lwd = 1.3`, `median_lty = 2`: median-curve width and line type.
 #'
 #' ## `tree_style`
+#'
+#' These options affect the tree panel and its terminal-trait inset only.
 #'
 #' - `tree_lwd = 1`, `trait_lwd = 1`: widths of tree edges and terminal trait
 #'   bars.
@@ -1879,6 +2101,7 @@ plot.empirical_moment_reconstruction <- function(
     band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
     legend_pos = "topright",
     geological_scale = FALSE,
+    geological_background_alpha = 0.12,
     ...
 ) {
     dots <- list(...)
@@ -2037,6 +2260,7 @@ plot.empirical_moment_reconstruction <- function(
             trait_axis = tree_options$trait_axis,
             trait_axis_label = tree_options$trait_axis_label,
             geological_scale = geological_scale,
+            geological_background_alpha = geological_background_alpha,
             tree_fraction = tree_options$tree_fraction,
             tree_height = tree_options$tree_height,
             moment_height = tree_options$moment_height,
@@ -2074,6 +2298,22 @@ plot.empirical_moment_reconstruction <- function(
         ), dots)
         return(do.call(.plot_empirical_moment_panels, args))
     }
+
+    # A single moment panel otherwise inherits the device's fixed margins.
+    # Enlarge them here so increased axis and label sizes remain separated and
+    # are not clipped.
+    text_layout <- .axis_text_layout(common$cex.lab, common$cex.axis)
+    oldpar <- graphics::par(no.readonly = TRUE)
+    on.exit(graphics::par(oldpar), add = TRUE)
+    current_mar <- graphics::par("mar")
+    graphics::par(
+        mar = c(
+            max(current_mar[1L], text_layout$margin),
+            max(current_mar[2L], text_layout$margin),
+            current_mar[3L], current_mar[4L]
+        ),
+        mgp = text_layout$mgp
+    )
 
     if (identical(panels, "mean")) {
         args <- c(base_args, list(

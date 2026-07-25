@@ -466,6 +466,9 @@ make_clade_colors <- function(clades, colors = NULL,
     bands = NULL,
     n_bands = 0L,
     band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    geological_periods = NULL,
+    geological_present_time = NULL,
+    geological_background_alpha = 0.12,
     legend_pos = "topright",
     summary_legend = TRUE,
     summary_legend_pos = "topleft",
@@ -539,6 +542,11 @@ make_clade_colors <- function(clades, colors = NULL,
         ...
     )
 
+    .draw_geological_background(
+        geological_periods,
+        present_time = geological_present_time,
+        alpha = geological_background_alpha
+    )
     .draw_time_bands(bands, band_color)
 
     for (nm in clade_names) {

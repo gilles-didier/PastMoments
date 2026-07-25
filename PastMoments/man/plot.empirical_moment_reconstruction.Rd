@@ -31,6 +31,7 @@
   band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
   legend_pos = "topright",
   geological_scale = FALSE,
+  geological_background_alpha = 0.12,
   ...
 )
 }
@@ -95,6 +96,11 @@ last moment panel using \code{\link[palaeoverse:axis_geo]{palaeoverse::axis_geo(
 \code{time_orientation = "before_present"}, a tree panel, and the suggested
 package \pkg{palaeoverse}. Default \code{FALSE}.}
 
+\item{geological_background_alpha}{Opacity of the geological-period colours
+drawn behind every time-based panel when \code{geological_scale = TRUE}.
+Must lie in \verb{[0, 1]}; \code{0} suppresses the coloured backgrounds. Default
+\code{0.12}.}
+
 \item{...}{Additional low-level graphical arguments forwarded to moment
 panels and ultimately to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
 \code{sub}, \code{las}, or \code{bty}. They do not style the tree panel.}
@@ -111,26 +117,91 @@ Shared graphical settings are inherited by the moment panels; panel-specific
 settings take precedence.
 }
 \details{
-\subsection{Top-level display options}{
+The following sections form an exhaustive reference to the options accepted
+by this method. Options passed in a \verb{*_style} list are deliberately separated
+from top-level options; unknown names in a style list cause an error.
+\subsection{General options}{
+\itemize{
+\item \code{panels = NULL}: panels to display, chosen from \code{"tree"}, \code{"mean"}, and
+\code{"variance"}. \code{NULL} selects every available panel. Irrespective of the
+supplied order, panels are drawn in canonical tree--mean--variance order.
+\item \code{colors = NULL}: clade colours. A named vector matches colours to clade
+names; missing or unnamed colours are completed from \code{palette}.
+\item \code{palette = "Dark 3"}: HCL palette used to generate missing clade colours.
+\item \code{legend_pos = "topright"}: position of the clade legend, using any value
+accepted by \code{\link[graphics:legend]{graphics::legend()}}; \code{FALSE} or \code{NULL} suppresses it.
+\item \code{common_style = list()}: styles shared by the mean and variance panels.
+Its complete set of names is listed under \code{common_style} below.
+\item \code{mean_style = list()}, \code{variance_style = list()}, \code{tree_style = list()}:
+styles local to one panel. Their complete sets of names are listed below.
+\item \code{...}: additional arguments for \code{\link[graphics:plot.default]{graphics::plot.default()}} in the moment
+panels, for example \code{main}, \code{sub}, \code{las}, or \code{bty}. These arguments do not
+style the tree panel.
+}
+}
 
-\code{panels} controls which panels exist. Irrespective of the order supplied,
-they are displayed in the canonical order tree, mean, variance. A panel can
-only be requested if the corresponding quantity is present in \code{x}.
-\code{variance_display} accepts \code{"both"}, \code{"expectation"}, \code{"median"}, or
-\code{"none"}. A requested median or quantile envelope is silently omitted when
-the reconstruction does not contain the required quantiles.
+\subsection{Time axis, bands, and geological scale}{
+\itemize{
+\item \code{time_start = NULL}: nonnegative lower time cutoff. \code{NULL} is interpreted
+as \code{0}.
+\item \code{xlim = NULL}: increasing two-element displayed time range. \code{NULL} uses
+the available range after applying \code{time_start}.
+\item \code{time_orientation = "from_root"}: axis direction; use \code{"before_present"}
+for ages measured backward from the present.
+\item \code{present_time = NULL}: present used by \code{"before_present"}. \code{NULL} uses the
+greatest node depth in the stored tree.
+\item \code{bands = NULL}: explicit numeric boundaries for alternating vertical time
+bands.
+\item \code{n_bands = 0}: number of equally spaced alternating bands generated when
+\code{bands} is \code{NULL}; zero draws no bands.
+\item \code{band_color = adjustcolor("grey", alpha.f = 0.10)}: band colour.
+\item \code{geological_scale = FALSE}: add a geological-period axis below the last
+moment panel. This requires a tree panel, \code{time_orientation = "before_present"}, and the suggested package \pkg{palaeoverse}.
+\item \code{geological_background_alpha = 0.12}: opacity in \verb{[0, 1]} of geological
+period colours behind all time-based panels; zero suppresses them.
+}
 
-With \code{geological_scale = TRUE}, the usual numerical ticks and the title
-\code{"Time before present (Ma)"} are drawn outside the geological-period row.
-Its range is derived from \code{xlim} and \code{present_time}; no geological age limit
-is hard-coded. The lower margin is enlarged automatically.
+With \code{geological_scale = TRUE}, numerical ticks and the title
+\code{"Time before present (Ma)"} are placed outside the geological-period row.
+The range is derived from \code{xlim} and \code{present_time}; no geological age limit
+is hard-coded. The terminal-trait inset is not shaded because its horizontal
+axis represents the trait rather than time.
+}
 
-\code{mean_envelope_style} and \code{variance_envelope_style} determine which envelope
-elements are drawn: \code{"ribbon"} draws only the filled region, \code{"lines"} draws
-only its lower and upper boundaries, \code{"both"} draws the region and its
-boundaries, and \code{"none"} suppresses the envelope. Halo options affect the
-filled region only, so they have no visible effect with \code{"lines"} or
-\code{"none"}.
+\subsection{Mean-panel options}{
+\itemize{
+\item \code{mean_display = "expectation"}: draw the expected empirical mean;
+\code{"none"} suppresses the central curve.
+\item \code{mean_envelope = "conditional_quantiles"}: envelope quantity. Other
+choices are \code{"expected_sd"}, \code{"sqrt_expected_variance"}, and \code{"none"}.
+\item \code{mean_envelope_legend = FALSE}: identify an \code{"expected_sd"} or
+\code{"sqrt_expected_variance"} envelope in a legend.
+\item \code{mean_envelope_style = "ribbon"}: envelope rendering; \code{"lines"} draws
+boundaries only, \code{"both"} draws ribbon and boundaries, and \code{"none"}
+suppresses both.
+\item \code{mean_envelope_probs = NULL}: two interval probabilities, such as
+\code{c(0.025, 0.975)}; \code{NULL} selects the outermost available interval.
+\item \code{mean_style = list()}: panel styles listed under \code{mean_style} below.
+}
+}
+
+\subsection{Variance-panel options}{
+\itemize{
+\item \code{variance_display = "both"}: central curves to draw. Other choices are
+\code{"expectation"}, \code{"median"}, and \code{"none"}.
+\item \code{variance_envelope_style = "ribbon"}: envelope rendering; \code{"lines"} draws
+boundaries only, \code{"both"} draws ribbon and boundaries, and \code{"none"}
+suppresses both.
+\item \code{variance_envelope_probs = NULL}: two interval probabilities, such as
+\code{c(0.025, 0.975)}; \code{NULL} selects the outermost available interval.
+\item \code{variance_style = list()}: panel styles listed under \code{variance_style}
+below.
+}
+
+A requested median or quantile envelope is silently omitted when the
+reconstruction does not contain the required quantiles. Halo options affect
+ribbons only and therefore have no visible effect when the corresponding
+envelope style is \code{"lines"} or \code{"none"}.
 }
 
 \subsection{\code{common_style}}{
@@ -148,7 +219,9 @@ angle in degrees, and line width of hatching.
 borders.
 \item \code{expectation_lwd = 2}: expectation-curve width.
 \item \code{cex.lab = 1.35}, \code{cex.axis = 1}, \code{cex.legend = 1}: label, axis-text,
-and legend-text scaling.
+and legend-text scaling. These settings also control the terminal-trait
+axis (\code{cex.lab} for its title and \code{cex.axis} for its tick labels). Axis
+spacing and plot margins expand automatically when either value grows.
 }
 }
 
@@ -176,6 +249,8 @@ variance envelope.
 }
 
 \subsection{\code{tree_style}}{
+
+These options affect the tree panel and its terminal-trait inset only.
 \itemize{
 \item \code{tree_lwd = 1}, \code{trait_lwd = 1}: widths of tree edges and terminal trait
 bars.
