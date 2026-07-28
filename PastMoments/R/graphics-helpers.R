@@ -662,6 +662,7 @@ make_clade_colors <- function(clades, colors = NULL,
         median_column = median_column,
         show_expectation = show_expectation,
         show_median = show_median,
-        bands = bands
+        bands = bands,
+        legend_pos = legend_pos
     ))
 }

@@ -38,9 +38,10 @@
 \arguments{
 \item{x}{An object of class \code{empirical_moment_reconstruction}.}
 
-\item{panels}{Character vector selecting \code{"tree"}, \code{"mean"}, and/or
-\code{"variance"}. Defaults to every available panel. Panels are drawn in
-canonical order.}
+\item{panels}{Character vector selecting \code{"tree"}, \code{"mean"}, \code{"variance"},
+and/or \code{"comparison"}. Defaults to the available tree and moment panels;
+the optional comparison panel must be requested explicitly. Panels are
+drawn in canonical order.}
 
 \item{colors, palette}{Clade colours or an HCL palette name. \code{colors} may be
 a vector named by clade; unspecified colours are taken from \code{palette},
@@ -92,9 +93,9 @@ are generated (\code{0} by default). \code{band_color} defaults to transparent g
 \code{FALSE}/\code{NULL} to suppress it. Default \code{"topright"}.}
 
 \item{geological_scale}{Logical. If \code{TRUE}, add geological periods below the
-last moment panel using \code{\link[palaeoverse:axis_geo]{palaeoverse::axis_geo()}}. This requires
-\code{time_orientation = "before_present"}, a tree panel, and the suggested
-package \pkg{palaeoverse}. Default \code{FALSE}.}
+last time-based panel using \code{\link[palaeoverse:axis_geo]{palaeoverse::axis_geo()}}. This requires
+\code{time_orientation = "before_present"} and the suggested package
+\pkg{palaeoverse}; the tree panel need not be displayed. Default \code{FALSE}.}
 
 \item{geological_background_alpha}{Opacity of the geological-period colours
 drawn behind every time-based panel when \code{geological_scale = TRUE}.
@@ -122,9 +123,11 @@ by this method. Options passed in a \verb{*_style} list are deliberately separat
 from top-level options; unknown names in a style list cause an error.
 \subsection{General options}{
 \itemize{
-\item \code{panels = NULL}: panels to display, chosen from \code{"tree"}, \code{"mean"}, and
-\code{"variance"}. \code{NULL} selects every available panel. Irrespective of the
-supplied order, panels are drawn in canonical tree--mean--variance order.
+\item \code{panels = NULL}: panels to display, chosen from \code{"tree"}, \code{"mean"},
+\code{"variance"}, and \code{"comparison"}. \code{NULL} selects every available tree and
+moment panel, but not the optional comparison panel. Irrespective of the
+supplied order, panels are drawn in canonical
+tree--mean--variance--comparison order.
 \item \code{colors = NULL}: clade colours. A named vector matches colours to clade
 names; missing or unnamed colours are completed from \code{palette}.
 \item \code{palette = "Dark 3"}: HCL palette used to generate missing clade colours.
@@ -156,7 +159,9 @@ bands.
 \code{bands} is \code{NULL}; zero draws no bands.
 \item \code{band_color = adjustcolor("grey", alpha.f = 0.10)}: band colour.
 \item \code{geological_scale = FALSE}: add a geological-period axis below the last
-moment panel. This requires a tree panel, \code{time_orientation = "before_present"}, and the suggested package \pkg{palaeoverse}.
+time-based panel. This requires \code{time_orientation = "before_present"} and
+the suggested package \pkg{palaeoverse}, but does not require the tree
+panel.
 \item \code{geological_background_alpha = 0.12}: opacity in \verb{[0, 1]} of geological
 period colours behind all time-based panels; zero suppresses them.
 }
@@ -196,6 +201,11 @@ suppresses both.
 \code{c(0.025, 0.975)}; \code{NULL} selects the outermost available interval.
 \item \code{variance_style = list()}: panel styles listed under \code{variance_style}
 below.
+\item \code{panels = "comparison"}: display
+\verb{P(reconstructed variance > Brownian variance)} on \verb{[0, 1]}, with a
+horizontal reference at \code{0.5}. This is a descriptive probability, not a
+p-value, and requires a reconstruction computed with
+\code{brownian_comparison = TRUE}.
 }
 
 A requested median or quantile envelope is silently omitted when the
@@ -300,5 +310,8 @@ plot(
   time_orientation = "before_present",
   geological_scale = TRUE
 )
+
+# Display the optional Brownian probability-of-superiority curve.
+plot(reconstruction_with_reference, panels = c("variance", "comparison"))
 }
 }

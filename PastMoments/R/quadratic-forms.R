@@ -627,6 +627,7 @@
         expected_sd = expected_sd,
         jensen_ratio = jensen_ratio,
         jensen_gap = jensen_gap,
-        quantiles = quantiles
+        quantiles = quantiles,
+        decomposition = decomposition
     )
 }

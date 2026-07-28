@@ -15,7 +15,8 @@ reconstruct_empirical_variance(
   tree, trait, clades = NULL, times = NULL, n_times = 2000L,
   sigma2 = NULL, probs = NULL,
   quantile_method = c("qapprox", "davies", "liu"), verbose = FALSE,
-  check_psd = FALSE, psd_tol = 1e-10, eigen_tol = 1e-12
+  check_psd = FALSE, psd_tol = 1e-10, eigen_tol = 1e-12,
+  brownian_comparison = FALSE
 )
 
 reconstruct_empirical_moments(
@@ -23,7 +24,8 @@ reconstruct_empirical_moments(
   sigma2 = NULL, mean_probs = c(0.25, 0.5, 0.75),
   variance_probs = NULL,
   quantile_method = c("qapprox", "davies", "liu"), verbose = FALSE,
-  check_psd = FALSE, psd_tol = 1e-10, eigen_tol = 1e-12
+  check_psd = FALSE, psd_tol = 1e-10, eigen_tol = 1e-12,
+  brownian_comparison = FALSE
 )
 }
 \arguments{
@@ -41,6 +43,11 @@ reconstruct_empirical_moments(
   \item{check_psd}{Whether to diagnose conditional covariance matrices numerically.}
   \item{psd_tol}{Relative tolerance for the positive-semidefiniteness diagnostic.}
   \item{eigen_tol}{Relative tolerance used in the quadratic-form decomposition.}
+  \item{brownian_comparison}{Logical. If \code{TRUE}, compute the probability
+  that an independent draw from the reconstructed conditional empirical
+  variance exceeds an independent draw from the unconditional Brownian
+  variance distribution at the same active lineages. This is a descriptive
+  probability of superiority, not a p-value.}
 }
 \details{
 The unknown Brownian root value is integrated out using the equivalent
@@ -57,6 +64,14 @@ It differs from the root expected empirical variance
 \code{sqrt_expected_variance}, \eqn{\sqrt{E[V\mid data]}}. Jensen's inequality
 gives \eqn{E[\sqrt{V}\mid data] \leq \sqrt{E[V\mid data]}}; the difference is a
 Jensen effect.
+
+With \code{brownian_comparison = TRUE}, the unconditional covariance is computed
+at exactly the same active points as the conditional reconstruction. Its root
+value can be fixed arbitrarily because empirical variance uses only contrasts.
+The difference of the two independent quadratic forms is evaluated
+deterministically by Davies' algorithm, with Imhof's method as a fallback.
+The resulting probability is not a test statistic and its null distribution
+is not generally uniform.
 }
 \references{
 Cressie, N. and Borkent, M. (1986). The moment generating function has its
@@ -72,6 +87,7 @@ normalized clades, model information, and reconstruction settings. Variance
 rows additionally contain \code{expected_variance},
 \code{sqrt_expected_variance}, \code{expected_sd}, \code{jensen_ratio}, and
 \code{jensen_gap}. The ratio is one when the variance is identically zero.
+When requested, variance rows also contain \code{variance_superiority}.
 }
 \examples{
 tree <- ape::read.tree(text = "((a:1,b:1):1,(c:1,d:1):1);")
@@ -81,4 +97,10 @@ res <- reconstruct_empirical_moments(
   variance_probs = NULL
 )
 res
+
+res_reference <- reconstruct_empirical_variance(
+  tree, trait, times = seq(0.25, 2, length.out = 8), sigma2 = 1,
+  brownian_comparison = TRUE
+)
+plot(res_reference, panels = c("tree", "variance", "comparison"))
 }

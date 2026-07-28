@@ -102,6 +102,10 @@ reconstruct_empirical_mean <- function(
 #' @param check_psd Check conditional covariance matrices numerically.
 #' @param psd_tol Relative tolerance used by the PSD diagnostic.
 #' @param eigen_tol Relative eigenvalue tolerance in the quadratic decomposition.
+#' @param brownian_comparison Logical. If `TRUE`, compute at each valid time the
+#'   probability that an independent conditional empirical variance exceeds an
+#'   independent draw from the unconditional Brownian variance distribution at
+#'   the same active lineages. This descriptive probability is not a p-value.
 #'
 #' @return An `empirical_moment_reconstruction` object whose `data` component
 #'   has the same common columns as `reconstruct_empirical_mean()`, plus
@@ -123,7 +127,8 @@ reconstruct_empirical_variance <- function(
     verbose = FALSE,
     check_psd = FALSE,
     psd_tol = 1e-10,
-    eigen_tol = 1e-12
+    eigen_tol = 1e-12,
+    brownian_comparison = FALSE
 ) {
     engine <- .reconstruct_empirical(
         tree = tree,
@@ -134,6 +139,7 @@ reconstruct_empirical_variance <- function(
         sigma2 = sigma2,
         compute_mean = FALSE,
         compute_variance = TRUE,
+        brownian_comparison = brownian_comparison,
         mean_probs = NULL,
         variance_probs = probs,
         quantile_method = quantile_method,
@@ -176,7 +182,8 @@ reconstruct_empirical_moments <- function(
     verbose = FALSE,
     check_psd = FALSE,
     psd_tol = 1e-10,
-    eigen_tol = 1e-12
+    eigen_tol = 1e-12,
+    brownian_comparison = FALSE
 ) {
     engine <- .reconstruct_empirical(
         tree = tree,
@@ -187,6 +194,7 @@ reconstruct_empirical_moments <- function(
         sigma2 = sigma2,
         compute_mean = TRUE,
         compute_variance = TRUE,
+        brownian_comparison = brownian_comparison,
         mean_probs = mean_probs,
         variance_probs = variance_probs,
         quantile_method = quantile_method,

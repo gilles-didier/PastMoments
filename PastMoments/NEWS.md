@@ -19,3 +19,7 @@
   `variance_display`; the former interval and median options were replaced by
   the corresponding envelope and display options.
 * Renamed the plot argument `time_scale` to `time_orientation`.
+* Added the exact unconditional Brownian empirical-variance reference,
+  enabled with `brownian_comparison = TRUE`, optional time-dependent
+  `variance_superiority` output, and an optional `"comparison"` entry in
+  `plot()`'s `panels` argument.

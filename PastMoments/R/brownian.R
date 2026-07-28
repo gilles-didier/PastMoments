@@ -141,6 +141,7 @@
         return(list(
             mean = numeric(0),
             covariance0 = matrix(0, 0, 0),
+            unconditional_covariance0 = matrix(0, 0, 0),
             active_edges = integer(0)
         ))
     }
@@ -212,6 +213,10 @@
     list(
         mean = mean_vec,
         covariance0 = C0,
+        # Brownian covariance at the same active points before conditioning on
+        # the observed tips. A fixed root value is sufficient because only
+        # centered contrasts enter empirical variance.
+        unconditional_covariance0 = (MXX + t(MXX)) / 2,
         active_edges = active_edges
     )
 }

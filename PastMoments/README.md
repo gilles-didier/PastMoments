@@ -110,6 +110,39 @@ Common moment-panel aesthetics are supplied through `common_style`; values in
 `mean_style` and `variance_style` override them for one panel. Tree-specific
 settings belong in `tree_style`.
 
+## Unconditional Brownian variance reference
+
+The optional Brownian reference compares two independent variables at exactly
+the same active lineages:
+
+1. the reconstructed empirical variance conditional on the observed tips;
+2. the unconditional empirical variance under Brownian motion with the same
+   `sigma2`.
+
+Enable it during reconstruction and request its separate plot panel:
+
+```r
+result_reference <- reconstruct_empirical_moments(
+    tree,
+    trait,
+    times = seq(0.1, 2, length.out = 50),
+    sigma2 = 1,
+    brownian_comparison = TRUE
+)
+
+plot(
+    result_reference,
+    panels = c("tree", "mean", "variance", "comparison")
+)
+```
+
+Variance rows then contain `variance_superiority`, equal to
+`P(reconstructed variance > Brownian variance)` for independent draws from the
+conditional and unconditional distributions. The calculation uses Davies'
+algorithm with Imhof's method as a deterministic fallback. It is a descriptive
+probability of superiority, not a p-value, and its null distribution is not
+generally uniform.
+
 Selected non-contemporaneous tips can be aligned before reconstruction by
 changing only their terminal branches:
 
@@ -125,6 +158,7 @@ tree <- make_tips_contemporaneous(
 
 Variance quantiles are optional. They require `Qapprox` for
 `quantile_method = "qapprox"`, or `CompQuadForm` for the Davies and Liu methods.
+The Brownian reference requires `CompQuadForm`.
 
 ## Before a CRAN submission
 

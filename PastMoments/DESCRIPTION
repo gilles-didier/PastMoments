@@ -15,7 +15,8 @@ Description: Reconstructs the conditional empirical mean, empirical variance,
     time on rooted phylogenetic trees.
     Brownian models are supported, together with clade-specific
     reconstructions, analytic moments, optional quantiles
-    of Gaussian quadratic forms, and graphical summaries.
+    of Gaussian quadratic forms, exact unconditional Brownian
+    empirical-variance comparisons, and graphical summaries.
 License: GPL (>= 3)
 Encoding: UTF-8
 Depends: R (>= 4.1.0)

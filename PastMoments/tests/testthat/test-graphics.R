@@ -106,6 +106,9 @@ test_that("common halo options apply to both moment panels", {
     expect_equal(with_tree$trait_axis_label, "Trait value")
     expect_equal(with_tree$colors, c(all = "black"))
     expect_false(with_tree$clade_legend_pos)
+
+    without_tree <- plot(result, panels = "mean")
+    expect_equal(without_tree$colors, c(all = "black"))
 })
 
 
@@ -163,6 +166,98 @@ test_that("axis typography enlarges spacing and works in every layout", {
         common_style = large_text,
         tree_style = list(trait_axis_label = "Measured trait")
     ))
+})
+
+test_that("comparison is an explicit optional panel", {
+    result <- reconstruct_empirical_moments(
+        example_tree(), example_trait(),
+        times = seq(0.25, 2, length.out = 8),
+        sigma2 = 1, variance_probs = NULL,
+        brownian_comparison = TRUE
+    )
+    without_reference <- reconstruct_empirical_variance(
+        example_tree(), example_trait(), times = c(0.5, 1.5),
+        sigma2 = 1, brownian_comparison = FALSE
+    )
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename, width = 9, height = 11)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+
+    default <- plot(result, variance_envelope_style = "none")
+    expect_null(default$comparison)
+    expect_equal(default$layout_heights, c(1.2, 1.1, 1.1))
+
+    tree_panels <- plot(
+        result, panels = c("tree", "mean", "variance", "comparison"),
+        variance_envelope_style = "none"
+    )
+    expect_equal(tree_panels$layout_heights, c(1.2, 1.1, 1.1, 1.1))
+    expect_equal(tree_panels$comparison$ylim, c(-0.05, 1.05))
+
+    variance_panels <- plot(
+        result, panels = c("variance", "comparison"),
+        variance_envelope_style = "none"
+    )
+    expect_equal(variance_panels$comparison$ylim, c(-0.05, 1.05))
+
+    moment_panels <- plot(
+        result, panels = c("mean", "variance", "comparison"),
+        variance_envelope_style = "none"
+    )
+    expect_equal(moment_panels$comparison$ylim, c(-0.05, 1.05))
+
+    expect_error(
+        plot(without_reference, panels = "comparison"),
+        "brownian_comparison = TRUE"
+    )
+    comparison <- plot(result, panels = "comparison")
+    expect_equal(comparison$ylim, c(-0.05, 1.05))
+    expect_equal(comparison$colors, c(all = "black"))
+
+    mean_comparison <- plot(result, panels = c("mean", "comparison"))
+    expect_equal(mean_comparison$comparison$ylim, c(-0.05, 1.05))
+})
+
+test_that("the first non-tree panel carries the clade legend", {
+    result <- reconstruct_empirical_moments(
+        example_tree(), example_trait(),
+        times = seq(1, 2, length.out = 8),
+        clades = list(left = c("a", "b"), right = c("c", "d")),
+        sigma2 = 1,
+        variance_probs = NULL,
+        brownian_comparison = TRUE
+    )
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename, width = 9, height = 11)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+
+    variance_first <- plot(
+        result,
+        panels = c("tree", "variance"),
+        variance_envelope_style = "none"
+    )
+    expect_identical(variance_first$variance$legend_pos, "topright")
+
+    comparison_first <- plot(
+        result,
+        panels = c("tree", "comparison")
+    )
+    expect_identical(comparison_first$comparison$legend_pos, "topright")
+
+    mean_first <- plot(
+        result,
+        panels = c("tree", "mean", "variance", "comparison"),
+        variance_envelope_style = "none"
+    )
+    expect_identical(mean_first$mean$legend_pos, "topright")
+    expect_false(mean_first$variance$legend_pos)
+    expect_false(mean_first$comparison$legend_pos)
 })
 
 
@@ -337,13 +432,6 @@ test_that("geological scale validates its plotting context", {
         "must be a finite scalar in \\[0, 1\\]"
     )
     expect_error(
-        plot(
-            result, panels = c("mean", "variance"),
-            time_orientation = "before_present", geological_scale = TRUE
-        ),
-        "requires a tree panel"
-    )
-    expect_error(
         plot(result, geological_scale = TRUE),
         "requires time_orientation"
     )
@@ -363,5 +451,23 @@ test_that("geological scale validates its plotting context", {
         )
         expect_true(info$geological_scale)
         expect_equal(info$geological_background_alpha, 0.12)
+
+        moment_info <- plot(
+            result, panels = c("mean", "variance"),
+            time_orientation = "before_present", geological_scale = TRUE
+        )
+        expect_true(moment_info$geological_scale)
+
+        comparison_result <- reconstruct_empirical_moments(
+            example_tree(), example_trait(),
+            times = seq(0.25, 2, length.out = 8),
+            sigma2 = 1, variance_probs = NULL,
+            brownian_comparison = TRUE
+        )
+        comparison_info <- plot(
+            comparison_result, panels = "comparison",
+            time_orientation = "before_present", geological_scale = TRUE
+        )
+        expect_true(comparison_info$geological_scale)
     }
 })

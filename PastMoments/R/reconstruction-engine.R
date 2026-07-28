@@ -39,6 +39,7 @@
                                    sigma2 = NULL,
                                    compute_mean = TRUE,
                                    compute_variance = TRUE,
+                                   brownian_comparison = FALSE,
                                    mean_probs = c(0.25, 0.50, 0.75),
                                    variance_probs = NULL,
                                    quantile_method = c("qapprox", "davies", "liu"),
@@ -50,6 +51,20 @@
         !is.logical(compute_variance) || length(compute_variance) != 1L ||
         is.na(compute_variance) || (!compute_mean && !compute_variance)) {
         stop("At least one of compute_mean and compute_variance must be TRUE.")
+    }
+    if (!is.logical(brownian_comparison) ||
+        length(brownian_comparison) != 1L || is.na(brownian_comparison)) {
+        stop("brownian_comparison must be TRUE or FALSE.")
+    }
+    if (brownian_comparison && !compute_variance) {
+        stop("brownian_comparison requires compute_variance = TRUE.")
+    }
+    if (brownian_comparison &&
+        !requireNamespace("CompQuadForm", quietly = TRUE)) {
+        stop(
+            "Package 'CompQuadForm' is required when brownian_comparison = TRUE.",
+            call. = FALSE
+        )
     }
     if (!is.logical(verbose) || length(verbose) != 1L || is.na(verbose)) {
         stop("verbose must be TRUE or FALSE.")
@@ -98,6 +113,7 @@
     empvar_expectation <- empvar_variance <- NULL
     empvar_expected_sd <- empvar_sqrt_expectation <- NULL
     empvar_jensen_ratio <- empvar_jensen_gap <- NULL
+    empvar_superiority <- NULL
     empvar_quantiles <- NULL
     if (compute_variance) {
         empvar_expectation <- matrix(NA_real_, nT, nC)
@@ -106,6 +122,9 @@
         empvar_sqrt_expectation <- matrix(NA_real_, nT, nC)
         empvar_jensen_ratio <- matrix(NA_real_, nT, nC)
         empvar_jensen_gap <- matrix(NA_real_, nT, nC)
+        if (brownian_comparison) {
+            empvar_superiority <- matrix(NA_real_, nT, nC)
+        }
         empvar_quantiles <- array(
             NA_real_, dim = c(nT, nC, length(variance_probs))
         )
@@ -132,6 +151,11 @@
             check_psd = check_psd,
             psd_tol = psd_tol
         )
+        unconditional_spectrum_cache <- if (brownian_comparison) {
+            new.env(parent = emptyenv())
+        } else {
+            NULL
+        }
 
         for (j in seq_along(clade_names)) {
             if (length(prep$tip_indices[[j]]) == 0L ||
@@ -188,6 +212,48 @@
                 empvar_sqrt_expectation[k, j] <- sv$sqrt_expected_variance
                 empvar_jensen_ratio[k, j] <- sv$jensen_ratio
                 empvar_jensen_gap[k, j] <- sv$jensen_gap
+                if (brownian_comparison && m >= 2L) {
+                    cache_key <- paste(idx, collapse = ",")
+                    if (exists(
+                        cache_key, envir = unconditional_spectrum_cache,
+                        inherits = FALSE
+                    )) {
+                        unconditional_spectrum <- get(
+                            cache_key, envir = unconditional_spectrum_cache,
+                            inherits = FALSE
+                        )
+                    } else {
+                        C0_unconditional <-
+                            active$unconditional_covariance0[
+                                idx, idx, drop = FALSE
+                            ]
+                        unconditional_decomposition <- .empvar_decomposition(
+                            rep(0, m), C0_unconditional, tol = eigen_tol
+                        )
+                        unconditional_spectrum <-
+                            .empvar_spectral_representation(
+                                unconditional_decomposition, setup$sigma2
+                            )
+                        assign(
+                            cache_key, unconditional_spectrum,
+                            envir = unconditional_spectrum_cache
+                        )
+                    }
+                    conditional_spectrum <- .empvar_spectral_representation(
+                        sv$decomposition, setup$sigma2
+                    )
+                    comparison <- .indefinite_quadratic_probability(
+                        conditional_weights = conditional_spectrum$weights,
+                        conditional_noncentrality =
+                            conditional_spectrum$noncentrality,
+                        unconditional_weights =
+                            unconditional_spectrum$weights,
+                        conditional_shift = conditional_spectrum$shift,
+                        unconditional_shift = unconditional_spectrum$shift,
+                        tol = eigen_tol
+                    )
+                    empvar_superiority[k, j] <- comparison$probability
+                }
                 if (length(variance_probs) > 0L) {
                     empvar_quantiles[k, j, ] <- sv$quantiles
                 }
@@ -232,6 +298,11 @@
         result$variance$expected_sd <- as.vector(empvar_expected_sd)
         result$variance$jensen_ratio <- as.vector(empvar_jensen_ratio)
         result$variance$jensen_gap <- as.vector(empvar_jensen_gap)
+        if (brownian_comparison) {
+            result$variance$variance_superiority <- as.vector(
+                empvar_superiority
+            )
+        }
     }
 
     result$model <- "Brownian"
@@ -241,6 +312,7 @@
     result$mean_probs <- mean_probs
     result$variance_probs <- variance_probs
     result$quantile_method <- quantile_method
+    result$brownian_comparison <- brownian_comparison
     result$tree <- tree
     result$trait <- setup$trait
     result
@@ -263,7 +335,8 @@
                 times = engine$times,
                 mean_probs = engine$mean_probs,
                 variance_probs = engine$variance_probs,
-                quantile_method = engine$quantile_method
+                quantile_method = engine$quantile_method,
+                brownian_comparison = engine$brownian_comparison
             )
         ),
         class = "empirical_moment_reconstruction"

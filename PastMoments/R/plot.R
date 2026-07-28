@@ -479,6 +479,7 @@
         ylim = ylim,
         bands = bands,
         envelope = spread,
+        legend_pos = legend_pos,
         show_expectation = show_expectation,
         envelope_label = if (spread == "none") {
             NULL
@@ -615,6 +616,234 @@
 }
 
 
+.plot_variance_superiority_panel <- function(
+    x,
+    clades = NULL,
+    colors = NULL,
+    palette = "Dark 3",
+    time_start = NULL,
+    xlim = NULL,
+    time_orientation = c("from_root", "before_present"),
+    present_time = NULL,
+    draw_x_axis = TRUE,
+    bands = NULL,
+    n_bands = 0L,
+    band_color = grDevices::adjustcolor("grey", alpha.f = 0.10),
+    geological_periods = NULL,
+    geological_present_time = NULL,
+    geological_background_alpha = 0.12,
+    legend_pos = "topright",
+    cex.lab = 1.35,
+    cex.axis = 1,
+    cex.legend = 1,
+    curve_lwd = 2,
+    reference_lwd = 1,
+    reference_lty = 2,
+    ...
+) {
+    time_orientation <- match.arg(time_orientation)
+    d <- .subset_reconstruction_plot_data(
+        x, "empirical_variance", clades = clades
+    )
+    if (!"variance_superiority" %in% names(d)) {
+        stop(
+            "The reconstruction has no Brownian-reference probabilities. ",
+            "Recompute it with brownian_comparison = TRUE.",
+            call. = FALSE
+        )
+    }
+    clade_names <- unique(as.character(d$clade))
+    cols <- make_clade_colors(clade_names, colors = colors, palette = palette)
+    xlim <- .resolve_time_window(d$time, time_start = time_start, xlim = xlim)
+    d <- .trim_plot_data_to_window(d, xlim)
+    bands <- .resolve_plot_bands(xlim, bands, n_bands)
+    xlab <- if (time_orientation == "from_root") {
+        "Time from root"
+    } else {
+        "Time before present"
+    }
+
+    comparison_ylim <- c(-0.05, 1.05)
+    graphics::plot(
+        xlim, comparison_ylim, type = "n", axes = FALSE, frame.plot = FALSE,
+        xlab = if (isTRUE(draw_x_axis)) xlab else "",
+        ylab = "Brownian comparison",
+        cex.lab = cex.lab, xaxs = "i", yaxs = "i", ...
+    )
+    .draw_geological_background(
+        geological_periods,
+        present_time = geological_present_time,
+        alpha = geological_background_alpha
+    )
+    .draw_time_bands(bands, band_color)
+    graphics::abline(
+        h = 0.5, col = "grey45", lty = reference_lty,
+        lwd = reference_lwd
+    )
+    for (nm in clade_names) {
+        dc <- d[d$clade == nm, , drop = FALSE]
+        dc <- dc[order(dc$time), , drop = FALSE]
+        graphics::lines(
+            dc$time, dc$variance_superiority,
+            col = unname(cols[[nm]]), lwd = curve_lwd
+        )
+    }
+    probability_ticks <- c(0, 0.5, 1)
+    graphics::axis(
+        2,
+        at = probability_ticks,
+        labels = c("0", "0.5", "1"),
+        cex.axis = cex.axis
+    )
+    if (isTRUE(draw_x_axis)) {
+        .draw_time_axis(
+            xlim,
+            time_orientation = time_orientation,
+            present_time = present_time,
+            cex.axis = cex.axis
+        )
+    }
+    if (!is.null(legend_pos) && !identical(legend_pos, FALSE)) {
+        graphics::legend(
+            legend_pos,
+            legend = clade_names,
+            col = unname(cols[clade_names]),
+            lty = 1,
+            lwd = curve_lwd,
+            bty = "n",
+            cex = cex.legend
+        )
+    }
+    invisible(list(
+        colors = cols, xlim = xlim, ylim = comparison_ylim, bands = bands,
+        legend_pos = legend_pos, data = d
+    ))
+}
+
+
+.plot_variance_reference_panels <- function(
+    x,
+    variance_args,
+    reference_args,
+    cex.lab,
+    cex.axis,
+    geological_periods = NULL,
+    geological_present_time = NULL,
+    geological_background_alpha = 0.12
+) {
+    oldpar <- graphics::par(no.readonly = TRUE)
+    on.exit({
+        graphics::layout(matrix(1L))
+        graphics::par(oldpar)
+    }, add = TRUE)
+    graphics::layout(matrix(c(1, 2), ncol = 1L))
+    text_layout <- .axis_text_layout(cex.lab, cex.axis)
+    geological_scale <- !is.null(geological_periods)
+    geological_margin <- max(
+        7.2, text_layout$margin + 2 + 1.5 * cex.axis
+    )
+    for (args_name in c("variance_args", "reference_args")) {
+        args <- get(args_name)
+        args$geological_periods <- geological_periods
+        args$geological_present_time <- geological_present_time
+        args$geological_background_alpha <- geological_background_alpha
+        assign(args_name, args)
+    }
+
+    graphics::par(
+        mar = c(0, text_layout$margin, 0.8, 0.8),
+        mgp = text_layout$mgp
+    )
+    variance_args$draw_x_axis <- FALSE
+    variance <- do.call(.plot_empirical_variance_panel, variance_args)
+
+    graphics::par(
+        mar = c(
+            if (geological_scale) geological_margin else text_layout$margin,
+            text_layout$margin, 0, 0.8
+        ),
+        mgp = text_layout$mgp
+    )
+    reference_args$draw_x_axis <- !geological_scale
+    reference <- do.call(.plot_variance_superiority_panel, reference_args)
+    if (geological_scale) {
+        .draw_geological_time_axis(
+            reference$xlim, geological_present_time, geological_periods,
+            cex.axis = cex.axis, cex.lab = cex.lab
+        )
+    }
+    invisible(list(
+        variance = variance,
+        comparison = reference,
+        xlim = variance$xlim,
+        geological_scale = geological_scale,
+        geological_background_alpha = geological_background_alpha
+    ))
+}
+
+.plot_mean_comparison_panels <- function(
+    mean_fun,
+    mean_args,
+    comparison_args,
+    cex.lab,
+    cex.axis,
+    geological_periods = NULL,
+    geological_present_time = NULL,
+    geological_background_alpha = 0.12
+) {
+    oldpar <- graphics::par(no.readonly = TRUE)
+    on.exit({
+        graphics::layout(matrix(1L))
+        graphics::par(oldpar)
+    }, add = TRUE)
+    graphics::layout(matrix(c(1, 2), ncol = 1L))
+    text_layout <- .axis_text_layout(cex.lab, cex.axis)
+    geological_scale <- !is.null(geological_periods)
+    geological_margin <- max(
+        7.2, text_layout$margin + 2 + 1.5 * cex.axis
+    )
+    for (args_name in c("mean_args", "comparison_args")) {
+        args <- get(args_name)
+        args$geological_periods <- geological_periods
+        args$geological_present_time <- geological_present_time
+        args$geological_background_alpha <- geological_background_alpha
+        assign(args_name, args)
+    }
+
+    graphics::par(
+        mar = c(0, text_layout$margin, 0.8, 0.8),
+        mgp = text_layout$mgp
+    )
+    mean_args$draw_x_axis <- FALSE
+    mean <- do.call(mean_fun, mean_args)
+
+    graphics::par(
+        mar = c(
+            if (geological_scale) geological_margin else text_layout$margin,
+            text_layout$margin, 0, 0.8
+        ),
+        mgp = text_layout$mgp
+    )
+    comparison_args$draw_x_axis <- !geological_scale
+    comparison <- do.call(
+        .plot_variance_superiority_panel, comparison_args
+    )
+    if (geological_scale) {
+        .draw_geological_time_axis(
+            comparison$xlim, geological_present_time, geological_periods,
+            cex.axis = cex.axis, cex.lab = cex.lab
+        )
+    }
+    invisible(list(
+        mean = mean,
+        comparison = comparison,
+        xlim = mean$xlim,
+        geological_scale = geological_scale,
+        geological_background_alpha = geological_background_alpha
+    ))
+}
+
+
 ## Plot empirical mean and variance in aligned panels
 ##
 ## @param x A reconstruction object containing both empirical quantities.
@@ -689,6 +918,10 @@
     cex.axis = 1.0,
     cex.legend = 1.0,
     panel_heights = c(1, 1),
+    show_comparison = FALSE,
+    geological_periods = NULL,
+    geological_present_time = NULL,
+    geological_background_alpha = 0.12,
     ...
 ) {
     mean_halo_style_missing <- missing(mean_halo_style)
@@ -753,8 +986,32 @@
         graphics::par(oldpar)
     }, add = TRUE)
 
-    graphics::layout(matrix(c(1, 2), ncol = 1L), heights = panel_heights)
+    if (!is.logical(show_comparison) ||
+        length(show_comparison) != 1L ||
+        is.na(show_comparison)) {
+        stop("show_comparison must be TRUE or FALSE.")
+    }
+    if (show_comparison &&
+        !"variance_superiority" %in% names(x)) {
+        stop(
+            "show_comparison requires a reconstruction computed with ",
+            "brownian_comparison = TRUE."
+        )
+    }
+    layout_heights <- if (show_comparison) {
+        c(panel_heights, 1)
+    } else {
+        panel_heights
+    }
+    graphics::layout(
+        matrix(seq_along(layout_heights), ncol = 1L),
+        heights = layout_heights
+    )
     text_layout <- .axis_text_layout(cex.lab, cex.axis)
+    geological_scale <- !is.null(geological_periods)
+    geological_margin <- max(
+        7.2, text_layout$margin + 2 + 1.5 * cex.axis
+    )
 
     graphics::par(
         mar = c(0, text_layout$margin, 1.0, 0.8),
@@ -785,6 +1042,9 @@
             time_start = time_start, xlim = xlim, ylim = mean_ylim,
             time_orientation = time_orientation, present_time = present_time,
             draw_x_axis = FALSE, bands = bands, band_color = band_color,
+            geological_periods = geological_periods,
+            geological_present_time = geological_present_time,
+            geological_background_alpha = geological_background_alpha,
             legend_pos = legend_pos, cex.lab = cex.lab,
             cex.axis = cex.axis, cex.legend = cex.legend, ...
         )
@@ -818,6 +1078,9 @@
             draw_x_axis = FALSE,
             bands = bands,
             band_color = band_color,
+            geological_periods = geological_periods,
+            geological_present_time = geological_present_time,
+            geological_background_alpha = geological_background_alpha,
             legend_pos = legend_pos,
             cex.lab = cex.lab,
             cex.axis = cex.axis,
@@ -827,7 +1090,16 @@
     }
 
     graphics::par(
-        mar = c(text_layout$margin, text_layout$margin, 0, 0.8),
+        mar = c(
+            if (show_comparison) {
+                0
+            } else if (geological_scale) {
+                geological_margin
+            } else {
+                text_layout$margin
+            },
+            text_layout$margin, 0, 0.8
+        ),
         mgp = text_layout$mgp
     )
     variance_info <- .plot_empirical_variance_panel(
@@ -855,9 +1127,12 @@
         ylim = variance_ylim,
         time_orientation = time_orientation,
         present_time = present_time,
-        draw_x_axis = TRUE,
+        draw_x_axis = !show_comparison && !geological_scale,
         bands = bands,
         band_color = band_color,
+        geological_periods = geological_periods,
+        geological_present_time = geological_present_time,
+        geological_background_alpha = geological_background_alpha,
         legend_pos = FALSE,
         summary_legend = variance_display != "none",
         cex.lab = cex.lab,
@@ -865,6 +1140,42 @@
         cex.legend = cex.legend,
         ...
     )
+    if (!show_comparison && geological_scale) {
+        .draw_geological_time_axis(
+            variance_info$xlim, geological_present_time, geological_periods,
+            cex.axis = cex.axis, cex.lab = cex.lab
+        )
+    }
+    reference_info <- NULL
+    if (show_comparison) {
+        graphics::par(
+            mar = c(
+                if (geological_scale) geological_margin else text_layout$margin,
+                text_layout$margin, 0, 0.8
+            ),
+            mgp = text_layout$mgp
+        )
+        reference_info <- .plot_variance_superiority_panel(
+            x, clades = clades, colors = cols,
+            time_start = time_start, xlim = xlim,
+            time_orientation = time_orientation, present_time = present_time,
+            draw_x_axis = !geological_scale,
+            bands = bands, band_color = band_color,
+            geological_periods = geological_periods,
+            geological_present_time = geological_present_time,
+            geological_background_alpha = geological_background_alpha,
+            legend_pos = FALSE,
+            cex.lab = cex.lab, cex.axis = cex.axis,
+            cex.legend = cex.legend, ...
+        )
+        if (geological_scale) {
+            .draw_geological_time_axis(
+                reference_info$xlim, geological_present_time,
+                geological_periods,
+                cex.axis = cex.axis, cex.lab = cex.lab
+            )
+        }
+    }
 
     invisible(list(
         colors = cols,
@@ -872,8 +1183,11 @@
         bands = bands,
         halo_style = c(mean = mean_halo_style, variance = variance_halo_style),
         halo_alpha = c(mean = mean_halo_alpha, variance = variance_halo_alpha),
+        geological_scale = geological_scale,
+        geological_background_alpha = geological_background_alpha,
         mean = mean_info,
-        variance = variance_info
+        variance = variance_info,
+        comparison = reference_info
     ))
 }
 
@@ -1163,10 +1477,14 @@
     # axis_geo(autofit = TRUE) silently shrinks them back to fit the fixed box.
     strip_height <- 0.065 * max(1, cex.axis)
     strip_bottom <- usr[3L] - strip_height * diff(usr[3:4])
+    plot_periods <- periods
+    period_max_ma <- plot_periods$max_ma
+    plot_periods$max_ma <- present_time - plot_periods$min_ma
+    plot_periods$min_ma <- present_time - period_max_ma
 
     palaeoverse::axis_geo(
         side = 1,
-        intervals = periods,
+        intervals = plot_periods,
         height = strip_height,
         lab = TRUE,
         lab_size = cex.axis,
@@ -1179,8 +1497,7 @@
         tick_at = numeric(),
         tick_labels = FALSE,
         title = NULL,
-        phylo = TRUE,
-        root.time = present_time,
+        phylo = FALSE,
         cex.axis = cex.axis
     )
     graphics::axis(
@@ -1317,6 +1634,7 @@
     cex.lab = 1.35,
     cex.axis = 1.0,
     cex.legend = 1.0,
+    show_comparison = "comparison" %in% panels,
     tree_fraction = NULL,
     tree_height = 1.2,
     moment_height = 1.1,
@@ -1341,9 +1659,12 @@
 
     panels <- unique(as.character(panels))
     if (length(panels) == 0L || anyNA(panels) ||
-        any(!panels %in% c("tree", "mean", "variance")) ||
+        any(!panels %in% c("tree", "mean", "variance", "comparison")) ||
         !"tree" %in% panels) {
-        stop("Tree layouts require panels containing 'tree' and optionally 'mean' or 'variance'.")
+        stop(
+            "Tree layouts require panels containing 'tree' and optionally ",
+            "'mean', 'variance', or 'comparison'."
+        )
     }
 
     overlap_policy <- match.arg(overlap_policy)
@@ -1356,6 +1677,11 @@
     if (!is.logical(geological_scale) || length(geological_scale) != 1L ||
         is.na(geological_scale)) {
         stop("geological_scale must be TRUE or FALSE.")
+    }
+    if (!is.logical(show_comparison) ||
+        length(show_comparison) != 1L ||
+        is.na(show_comparison)) {
+        stop("show_comparison must be TRUE or FALSE.")
     }
     if (geological_scale && time_orientation != "before_present") {
         stop("geological_scale requires time_orientation = 'before_present'.")
@@ -1432,6 +1758,13 @@
         )
     }
     plot_variance <- has_variance
+    has_reference <- "comparison" %in% panels
+    if (has_reference && !"variance_superiority" %in% names(x)) {
+        stop(
+            "The requested comparison panel requires a reconstruction ",
+            "computed with brownian_comparison = TRUE."
+        )
+    }
     if ("mean" %in% panels && !has_mean) {
         stop("The requested mean panel is absent from x.")
     }
@@ -1495,7 +1828,8 @@
 
     n_tip <- length(cw$tip.label)
     tree_ylim <- c(0.5, n_tip + 0.5)
-    n_moment_panels <- as.integer(has_mean) + as.integer(plot_variance)
+    n_moment_panels <- as.integer(has_mean) + as.integer(plot_variance) +
+        as.integer(has_reference)
     n_rows <- 1L + n_moment_panels
 
     if (n_moment_panels == 0L) {
@@ -1635,7 +1969,7 @@
 
     ## --- Moment panels ----------------------------------------------------
     panel_index <- 0L
-    mean_info <- variance_info <- NULL
+    mean_info <- variance_info <- reference_info <- NULL
     mean_expectation <- mean_display == "expectation"
     variance_expectation <- variance_display %in% c("both", "expectation")
     variance_median <- variance_display %in% c("both", "median")
@@ -1794,8 +2128,53 @@
             geological_periods = geological_periods,
             geological_present_time = present_time,
             geological_background_alpha = geological_background_alpha,
-            legend_pos = if (has_mean) FALSE else clade_legend_pos,
+            legend_pos = if (panel_index == 1L) clade_legend_pos else FALSE,
             summary_legend = variance_display != "none",
+            cex.lab = cex.lab,
+            cex.axis = cex.axis,
+            cex.legend = cex.legend,
+            ...
+        )
+        if (is_last && geological_scale) {
+            .draw_geological_time_axis(
+                xlim, present_time, geological_periods,
+                cex.axis = cex.axis, cex.lab = cex.lab
+            )
+        }
+    }
+
+    if (has_reference) {
+        panel_index <- panel_index + 1L
+        is_last <- panel_index == n_moment_panels
+        graphics::par(
+            mar = c(
+                if (is_last && geological_scale) {
+                    max(
+                        7.2,
+                        text_layout$margin + 2 + 1.5 * cex.axis
+                    )
+                } else if (is_last) {
+                    text_layout$margin
+                } else 0,
+                max(left_margin, text_layout$margin), 0, right_margin
+            ),
+            mgp = text_layout$mgp
+        )
+        reference_info <- .plot_variance_superiority_panel(
+            x,
+            clades = clade_names,
+            colors = cols,
+            time_start = time_start,
+            xlim = xlim,
+            time_orientation = time_orientation,
+            present_time = present_time,
+            draw_x_axis = is_last && !geological_scale,
+            bands = bands,
+            band_color = band_color,
+            geological_periods = geological_periods,
+            geological_present_time = present_time,
+            geological_background_alpha = geological_background_alpha,
+            legend_pos = if (panel_index == 1L) clade_legend_pos else FALSE,
             cex.lab = cex.lab,
             cex.axis = cex.axis,
             cex.legend = cex.legend,
@@ -1833,7 +2212,8 @@
         halo_style = c(mean = mean_halo_style, variance = variance_halo_style),
         halo_alpha = c(mean = mean_halo_alpha, variance = variance_halo_alpha),
         mean = mean_info,
-        variance = variance_info
+        variance = variance_info,
+        comparison = reference_info
     ))
 }
 
@@ -1852,9 +2232,10 @@
 #' settings take precedence.
 #'
 #' @param x An object of class `empirical_moment_reconstruction`.
-#' @param panels Character vector selecting `"tree"`, `"mean"`, and/or
-#'   `"variance"`. Defaults to every available panel. Panels are drawn in
-#'   canonical order.
+#' @param panels Character vector selecting `"tree"`, `"mean"`, `"variance"`,
+#'   and/or `"comparison"`. Defaults to the available tree and moment panels;
+#'   the optional comparison panel must be requested explicitly. Panels are
+#'   drawn in canonical order.
 #' @param colors,palette Clade colours or an HCL palette name. `colors` may be
 #'   a vector named by clade; unspecified colours are taken from `palette`,
 #'   whose default is `"Dark 3"`.
@@ -1891,9 +2272,9 @@
 #' @param legend_pos Clade legend position accepted by [graphics::legend()], or
 #'   `FALSE`/`NULL` to suppress it. Default `"topright"`.
 #' @param geological_scale Logical. If `TRUE`, add geological periods below the
-#'   last moment panel using [palaeoverse::axis_geo()]. This requires
-#'   `time_orientation = "before_present"`, a tree panel, and the suggested
-#'   package \pkg{palaeoverse}. Default `FALSE`.
+#'   last time-based panel using [palaeoverse::axis_geo()]. This requires
+#'   `time_orientation = "before_present"` and the suggested package
+#'   \pkg{palaeoverse}; the tree panel need not be displayed. Default `FALSE`.
 #' @param geological_background_alpha Opacity of the geological-period colours
 #'   drawn behind every time-based panel when `geological_scale = TRUE`.
 #'   Must lie in `[0, 1]`; `0` suppresses the coloured backgrounds. Default
@@ -1909,9 +2290,11 @@
 #'
 #' ## General options
 #'
-#' - `panels = NULL`: panels to display, chosen from `"tree"`, `"mean"`, and
-#'   `"variance"`. `NULL` selects every available panel. Irrespective of the
-#'   supplied order, panels are drawn in canonical tree--mean--variance order.
+#' - `panels = NULL`: panels to display, chosen from `"tree"`, `"mean"`,
+#'   `"variance"`, and `"comparison"`. `NULL` selects every available tree and
+#'   moment panel, but not the optional comparison panel. Irrespective of the
+#'   supplied order, panels are drawn in canonical
+#'   tree--mean--variance--comparison order.
 #' - `colors = NULL`: clade colours. A named vector matches colours to clade
 #'   names; missing or unnamed colours are completed from `palette`.
 #' - `palette = "Dark 3"`: HCL palette used to generate missing clade colours.
@@ -1941,8 +2324,9 @@
 #'   `bands` is `NULL`; zero draws no bands.
 #' - `band_color = adjustcolor("grey", alpha.f = 0.10)`: band colour.
 #' - `geological_scale = FALSE`: add a geological-period axis below the last
-#'   moment panel. This requires a tree panel, `time_orientation =
-#'   "before_present"`, and the suggested package \pkg{palaeoverse}.
+#'   time-based panel. This requires `time_orientation = "before_present"` and
+#'   the suggested package \pkg{palaeoverse}, but does not require the tree
+#'   panel.
 #' - `geological_background_alpha = 0.12`: opacity in `[0, 1]` of geological
 #'   period colours behind all time-based panels; zero suppresses them.
 #'
@@ -1978,6 +2362,11 @@
 #'   `c(0.025, 0.975)`; `NULL` selects the outermost available interval.
 #' - `variance_style = list()`: panel styles listed under `variance_style`
 #'   below.
+#' - `panels = "comparison"`: display
+#'   `P(reconstructed variance > Brownian variance)` on `[0, 1]`, with a
+#'   horizontal reference at `0.5`. This is a descriptive probability, not a
+#'   p-value, and requires a reconstruction computed with
+#'   `brownian_comparison = TRUE`.
 #'
 #' A requested median or quantile envelope is silently omitted when the
 #' reconstruction does not contain the required quantiles. Halo options affect
@@ -2072,6 +2461,9 @@
 #'   time_orientation = "before_present",
 #'   geological_scale = TRUE
 #' )
+#'
+#' # Display the optional Brownian probability-of-superiority curve.
+#' plot(reconstruction_with_reference, panels = c("variance", "comparison"))
 #' }
 #' @rdname plot.empirical_moment_reconstruction
 #' @export
@@ -2122,6 +2514,11 @@ plot.empirical_moment_reconstruction <- function(
     trait <- x$trait
     clade_definitions <- x$clades
     clades <- names(clade_definitions)
+    implicit_all <- identical(clades, "all") &&
+        setequal(clade_definitions[[1L]], tree$tip.label)
+    if (implicit_all && is.null(colors)) {
+        colors <- stats::setNames("black", "all")
+    }
     x <- x$data
     quantities <- unique(as.character(x$quantity))
 
@@ -2135,7 +2532,6 @@ plot.empirical_moment_reconstruction <- function(
         is.na(geological_scale)) {
         stop("geological_scale must be TRUE or FALSE.")
     }
-
     available <- c(
         "tree",
         if ("empirical_mean" %in% quantities) "mean",
@@ -2146,15 +2542,58 @@ plot.empirical_moment_reconstruction <- function(
     }
     panels <- unique(as.character(panels))
     if (length(panels) == 0L || anyNA(panels) ||
-        any(!panels %in% c("tree", "mean", "variance"))) {
-        stop("panels must select at least one of 'tree', 'mean', or 'variance'.")
+        any(!panels %in% c("tree", "mean", "variance", "comparison"))) {
+        stop(
+            "panels must select at least one of 'tree', 'mean', 'variance', ",
+            "or 'comparison'."
+        )
     }
-    unavailable <- setdiff(panels, available)
+    unavailable <- setdiff(panels, c(
+        available,
+        if ("variance_superiority" %in% names(x)) "comparison"
+    ))
     if (length(unavailable) > 0L) {
+        if ("comparison" %in% unavailable) {
+            stop(
+                "The requested comparison panel requires a reconstruction ",
+                "computed with brownian_comparison = TRUE."
+            )
+        }
         stop("Requested panel is unavailable: ", paste(unavailable, collapse = ", "))
     }
-    if (geological_scale && !"tree" %in% panels) {
-        stop("geological_scale requires a tree panel.")
+    panels <- intersect(c("tree", "mean", "variance", "comparison"), panels)
+    show_comparison <- "comparison" %in% panels
+    if (geological_scale && time_orientation != "before_present") {
+        stop("geological_scale requires time_orientation = 'before_present'.")
+    }
+    if (!is.numeric(geological_background_alpha) ||
+        length(geological_background_alpha) != 1L ||
+        !is.finite(geological_background_alpha) ||
+        geological_background_alpha < 0 ||
+        geological_background_alpha > 1) {
+        stop("geological_background_alpha must be a finite scalar in [0, 1].")
+    }
+    if (geological_scale &&
+        !requireNamespace("palaeoverse", quietly = TRUE)) {
+        warning(
+            "geological_scale was requested, but package 'palaeoverse' is ",
+            "not installed; the geological scale has been omitted. Install ",
+            "it with install.packages('palaeoverse').",
+            call. = FALSE
+        )
+        geological_scale <- FALSE
+    }
+    xlim <- .resolve_time_window(x$time, time_start = time_start, xlim = xlim)
+    if (is.null(present_time)) {
+        present_time <- max(.compute_node_depths(tree))
+    }
+    geological_periods <- if (geological_scale) {
+        .get_geological_periods(xlim, present_time)
+    } else {
+        NULL
+    }
+    if (geological_scale && is.null(geological_periods)) {
+        geological_scale <- FALSE
     }
 
     style_lists <- list(
@@ -2238,6 +2677,7 @@ plot.empirical_moment_reconstruction <- function(
     if ("tree" %in% panels) {
         args <- c(base_args, list(
             tree = tree, trait = trait, panels = panels,
+            show_comparison = show_comparison,
             mean_display = mean_display, mean_envelope = mean_envelope,
             mean_envelope_legend = mean_envelope_legend,
             mean_envelope_style = mean_envelope_style, variance_envelope_style = variance_envelope_style,
@@ -2276,7 +2716,7 @@ plot.empirical_moment_reconstruction <- function(
         return(do.call(.plot_reconstruction_with_tree, args))
     }
 
-    if (setequal(panels, c("mean", "variance"))) {
+    if (all(c("mean", "variance") %in% panels)) {
         args <- c(base_args, list(
             mean_display = mean_display, mean_envelope = mean_envelope,
             mean_envelope_legend = mean_envelope_legend,
@@ -2294,9 +2734,99 @@ plot.empirical_moment_reconstruction <- function(
             variance_expectation_lwd = variance$expectation_lwd,
             variance_median_lwd = variance$median_lwd,
             variance_median_lty = variance$median_lty,
-            mean_ylim = mean$ylim, variance_ylim = variance$ylim
+            mean_ylim = mean$ylim, variance_ylim = variance$ylim,
+            show_comparison = show_comparison,
+            geological_periods = geological_periods,
+            geological_present_time = present_time,
+            geological_background_alpha = geological_background_alpha
         ), dots)
         return(do.call(.plot_empirical_moment_panels, args))
+    }
+
+    if (setequal(panels, c("variance", "comparison"))) {
+        variance_args <- c(base_args, list(
+            interval = variance_envelope_style,
+            interval_probs = variance_envelope_probs,
+            interval_alpha = variance$halo_alpha,
+            halo_style = variance$halo_style,
+            show_expectation =
+                variance_display %in% c("both", "expectation"),
+            show_median = variance_display %in% c("both", "median"),
+            summary_legend = variance_display != "none",
+            ylim = variance$ylim,
+            expectation_lwd = variance$expectation_lwd,
+            median_lwd = variance$median_lwd,
+            median_lty = variance$median_lty
+        ), dots)
+        reference_args <- list(
+            x = x, clades = clades, colors = colors, palette = palette,
+            time_start = time_start, xlim = xlim,
+            time_orientation = time_orientation, present_time = present_time,
+            bands = bands, n_bands = n_bands, band_color = band_color,
+            legend_pos = FALSE,
+            cex.lab = common$cex.lab, cex.axis = common$cex.axis,
+            cex.legend = common$cex.legend
+        )
+        return(.plot_variance_reference_panels(
+            x = x,
+            variance_args = variance_args,
+            reference_args = reference_args,
+            cex.lab = common$cex.lab,
+            cex.axis = common$cex.axis,
+            geological_periods = geological_periods,
+            geological_present_time = present_time,
+            geological_background_alpha = geological_background_alpha
+        ))
+    }
+
+    if (setequal(panels, c("mean", "comparison"))) {
+        mean_args <- c(base_args, list(
+            interval = if (mean_envelope == "conditional_quantiles") {
+                mean_envelope_style
+            } else {
+                "none"
+            },
+            interval_probs = mean_envelope_probs,
+            interval_alpha = mean$halo_alpha,
+            halo_style = mean$halo_style,
+            ylim = mean$ylim,
+            show_expectation = mean_display == "expectation",
+            expectation_lwd = mean$expectation_lwd
+        ), dots)
+        mean_fun <- .plot_empirical_mean_panel
+        if (mean_envelope %in%
+            c("expected_sd", "sqrt_expected_variance")) {
+            mean_fun <- .plot_empirical_spread_panel
+            mean_args$interval <- NULL
+            mean_args$interval_probs <- NULL
+            mean_args$interval_alpha <- NULL
+            mean_args$envelope <- mean_envelope_style
+            mean_args$spread <- mean_envelope
+            mean_args$spread_legend <- mean_envelope_legend
+            mean_args$envelope_alpha <- mean$halo_alpha
+            mean_args$envelope_lwd <- mean$envelope_lwd
+            mean_args$envelope_lty <- mean$envelope_lty
+            mean_args$ylim_expand <- mean$ylim_expand
+        }
+        comparison_args <- list(
+            x = x, clades = clades, colors = colors, palette = palette,
+            time_start = time_start, xlim = xlim,
+            time_orientation = time_orientation, present_time = present_time,
+            bands = bands, n_bands = n_bands, band_color = band_color,
+            legend_pos = FALSE,
+            cex.lab = common$cex.lab, cex.axis = common$cex.axis,
+            cex.legend = common$cex.legend
+        )
+        return(.plot_mean_comparison_panels(
+            mean_fun = mean_fun,
+            mean_args = mean_args,
+            comparison_args = comparison_args,
+            cex.lab = common$cex.lab,
+            cex.axis = common$cex.axis,
+            geological_periods = geological_periods,
+            geological_present_time = present_time,
+            geological_background_alpha = geological_background_alpha
+        ))
     }
 
     # A single moment panel otherwise inherits the device's fixed margins.
@@ -2306,14 +2836,51 @@ plot.empirical_moment_reconstruction <- function(
     oldpar <- graphics::par(no.readonly = TRUE)
     on.exit(graphics::par(oldpar), add = TRUE)
     current_mar <- graphics::par("mar")
+    geological_margin <- max(
+        7.2, text_layout$margin + 2 + 1.5 * common$cex.axis
+    )
     graphics::par(
         mar = c(
-            max(current_mar[1L], text_layout$margin),
+            if (geological_scale) {
+                geological_margin
+            } else {
+                max(current_mar[1L], text_layout$margin)
+            },
             max(current_mar[2L], text_layout$margin),
             current_mar[3L], current_mar[4L]
         ),
         mgp = text_layout$mgp
     )
+    finish_single_panel <- function(info) {
+        if (geological_scale) {
+            .draw_geological_time_axis(
+                info$xlim, present_time, geological_periods,
+                cex.axis = common$cex.axis, cex.lab = common$cex.lab
+            )
+        }
+        info$geological_scale <- geological_scale
+        info$geological_background_alpha <- geological_background_alpha
+        invisible(info)
+    }
+
+    if (identical(panels, "comparison")) {
+        args <- c(list(
+            x = x, clades = clades, colors = colors, palette = palette,
+            time_start = time_start, xlim = xlim,
+            time_orientation = time_orientation, present_time = present_time,
+            bands = bands, n_bands = n_bands, band_color = band_color,
+            legend_pos = legend_pos,
+            draw_x_axis = !geological_scale,
+            geological_periods = geological_periods,
+            geological_present_time = present_time,
+            geological_background_alpha = geological_background_alpha,
+            cex.lab = common$cex.lab, cex.axis = common$cex.axis,
+            cex.legend = common$cex.legend
+        ), dots)
+        return(finish_single_panel(
+            do.call(.plot_variance_superiority_panel, args)
+        ))
+    }
 
     if (identical(panels, "mean")) {
         args <- c(base_args, list(
@@ -2325,7 +2892,11 @@ plot.empirical_moment_reconstruction <- function(
             interval_probs = mean_envelope_probs, interval_alpha = mean$halo_alpha,
             halo_style = mean$halo_style, ylim = mean$ylim,
             show_expectation = mean_display == "expectation",
-            expectation_lwd = mean$expectation_lwd
+            expectation_lwd = mean$expectation_lwd,
+            draw_x_axis = !geological_scale,
+            geological_periods = geological_periods,
+            geological_present_time = present_time,
+            geological_background_alpha = geological_background_alpha
         ), dots)
         if (mean_envelope %in%
             c("expected_sd", "sqrt_expected_variance")) {
@@ -2339,9 +2910,11 @@ plot.empirical_moment_reconstruction <- function(
             args$envelope_lwd <- mean$envelope_lwd
             args$envelope_lty <- mean$envelope_lty
             args$ylim_expand <- mean$ylim_expand
-            return(do.call(.plot_empirical_spread_panel, args))
+            return(finish_single_panel(
+                do.call(.plot_empirical_spread_panel, args)
+            ))
         }
-        return(do.call(.plot_empirical_mean_panel, args))
+        return(finish_single_panel(do.call(.plot_empirical_mean_panel, args)))
     }
 
     args <- c(base_args, list(
@@ -2351,7 +2924,11 @@ plot.empirical_moment_reconstruction <- function(
         show_median = variance_display %in% c("both", "median"),
         summary_legend = variance_display != "none", ylim = variance$ylim,
         expectation_lwd = variance$expectation_lwd,
-        median_lwd = variance$median_lwd, median_lty = variance$median_lty
+        median_lwd = variance$median_lwd, median_lty = variance$median_lty,
+        draw_x_axis = !geological_scale,
+        geological_periods = geological_periods,
+        geological_present_time = present_time,
+        geological_background_alpha = geological_background_alpha
     ), dots)
-    do.call(.plot_empirical_variance_panel, args)
+    finish_single_panel(do.call(.plot_empirical_variance_panel, args))
 }
