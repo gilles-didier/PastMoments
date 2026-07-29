@@ -180,44 +180,44 @@ test_that("time-dependent Brownian comparison is invariant and optional", {
 
     baseline <- reconstruct_empirical_variance(
         tree, trait, times = times, sigma2 = 0.8,
-        brownian_comparison = TRUE
+        disparity_level = TRUE
     )
     shifted <- reconstruct_empirical_variance(
         tree, trait + 17, times = times, sigma2 = 0.8,
-        brownian_comparison = TRUE
+        disparity_level = TRUE
     )
     scale <- 3.5
     rescaled <- reconstruct_empirical_variance(
         tree, scale * trait, times = times,
         sigma2 = scale^2 * 0.8,
-        brownian_comparison = TRUE
+        disparity_level = TRUE
     )
     disabled <- reconstruct_empirical_variance(
         tree, trait, times = times, sigma2 = 0.8,
-        brownian_comparison = FALSE
+        disparity_level = FALSE
     )
 
-    expect_true("variance_superiority" %in% names(baseline$data))
+    expect_true("disparity_level" %in% names(baseline$data))
     valid <- baseline$data$n_lineages >= 2L
     expect_true(all(
-        baseline$data$variance_superiority[valid] >= 0 &
-            baseline$data$variance_superiority[valid] <= 1
+        baseline$data$disparity_level[valid] >= 0 &
+            baseline$data$disparity_level[valid] <= 1
     ))
     expect_equal(
-        shifted$data$variance_superiority,
-        baseline$data$variance_superiority,
+        shifted$data$disparity_level,
+        baseline$data$disparity_level,
         tolerance = 2e-5
     )
     expect_equal(
-        rescaled$data$variance_superiority,
-        baseline$data$variance_superiority,
+        rescaled$data$disparity_level,
+        baseline$data$disparity_level,
         tolerance = 2e-5
     )
-    expect_false("variance_superiority" %in% names(disabled$data))
+    expect_false("disparity_level" %in% names(disabled$data))
     expect_equal(
         disabled$data,
         baseline$data[setdiff(
-            names(baseline$data), "variance_superiority"
+            names(baseline$data), "disparity_level"
         )]
     )
 })

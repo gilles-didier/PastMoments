@@ -16,7 +16,7 @@ reconstruct_empirical_variance(
   sigma2 = NULL, probs = NULL,
   quantile_method = c("qapprox", "davies", "liu"), verbose = FALSE,
   check_psd = FALSE, psd_tol = 1e-10, eigen_tol = 1e-12,
-  brownian_comparison = FALSE
+  disparity_level = FALSE
 )
 
 reconstruct_empirical_moments(
@@ -25,7 +25,7 @@ reconstruct_empirical_moments(
   variance_probs = NULL,
   quantile_method = c("qapprox", "davies", "liu"), verbose = FALSE,
   check_psd = FALSE, psd_tol = 1e-10, eigen_tol = 1e-12,
-  brownian_comparison = FALSE
+  disparity_level = FALSE
 )
 }
 \arguments{
@@ -43,7 +43,7 @@ reconstruct_empirical_moments(
   \item{check_psd}{Whether to diagnose conditional covariance matrices numerically.}
   \item{psd_tol}{Relative tolerance for the positive-semidefiniteness diagnostic.}
   \item{eigen_tol}{Relative tolerance used in the quadratic-form decomposition.}
-  \item{brownian_comparison}{Logical. If \code{TRUE}, compute the probability
+  \item{disparity_level}{Logical. If \code{TRUE}, compute the probability
   that an independent draw from the reconstructed conditional empirical
   variance exceeds an independent draw from the unconditional Brownian
   variance distribution at the same active lineages. This is a descriptive
@@ -65,7 +65,7 @@ It differs from the root expected empirical variance
 gives \eqn{E[\sqrt{V}\mid data] \leq \sqrt{E[V\mid data]}}; the difference is a
 Jensen effect.
 
-With \code{brownian_comparison = TRUE}, the unconditional covariance is computed
+With \code{disparity_level = TRUE}, the unconditional covariance is computed
 at exactly the same active points as the conditional reconstruction. Its root
 value can be fixed arbitrarily because empirical variance uses only contrasts.
 The difference of the two independent quadratic forms is evaluated
@@ -87,7 +87,7 @@ normalized clades, model information, and reconstruction settings. Variance
 rows additionally contain \code{expected_variance},
 \code{sqrt_expected_variance}, \code{expected_sd}, \code{jensen_ratio}, and
 \code{jensen_gap}. The ratio is one when the variance is identically zero.
-When requested, variance rows also contain \code{variance_superiority}.
+When requested, variance rows also contain \code{disparity_level}.
 }
 \examples{
 tree <- ape::read.tree(text = "((a:1,b:1):1,(c:1,d:1):1);")
@@ -100,7 +100,7 @@ res
 
 res_reference <- reconstruct_empirical_variance(
   tree, trait, times = seq(0.25, 2, length.out = 8), sigma2 = 1,
-  brownian_comparison = TRUE
+  disparity_level = TRUE
 )
-plot(res_reference, panels = c("tree", "variance", "comparison"))
+plot(res_reference, panels = c("tree", "variance", "disparity"))
 }

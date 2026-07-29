@@ -130,7 +130,7 @@ result_all <- reconstruct_empirical_moments(
     tree,
     trait,
     variance_probs = c(0.25, 0.50, 0.75),
-    brownian_comparison = TRUE,
+    disparity_level = TRUE,
     verbose = TRUE
 )
 result_clades <- reconstruct_empirical_moments(
@@ -138,7 +138,7 @@ result_clades <- reconstruct_empirical_moments(
     trait,
     clades = clades_coarse,
     variance_probs = c(0.25, 0.50, 0.75),
-    brownian_comparison = TRUE,
+    disparity_level = TRUE,
     verbose = TRUE
 )
 
@@ -173,6 +173,7 @@ bands = NULL,
 n_bands = 15,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
 tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"), 
+xlab = "Time before present (Ma)",
 legend_pos = "topleft"
 )
 dev.off()
@@ -206,6 +207,7 @@ bands = NULL,
 n_bands = 15,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
 tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"),
+xlab = "Time before present (Ma)",
 legend_pos = "left"
 )
 dev.off()
@@ -239,6 +241,7 @@ n_bands = 15,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
 tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"),
 common_style = list(halo_style = "hatched", halo_alpha = 0.2, hatch_density = 20, hatch_angle = 45, cex.lab = 2.3, cex.axis = 1.9,  cex.legend = 2.3), 
+xlab = "Time before present (Ma)",
 legend_pos = "topleft"
 )
 dev.off()
@@ -267,7 +270,7 @@ result_comparison$clades <- c(
 colors_comparison <- c(all = "black", colors)
 plot(
   result_comparison,
-  panels = "comparison",
+  panels = "disparity",
   geological_scale = TRUE,
   time_orientation = "before_present"
 )
@@ -275,7 +278,7 @@ plot(
 pdf(file = "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/man/figures/Cetacea_all_clades_comp.pdf", width = 15, height = 7)
 plot(
 result_comparison,
-panels = c("comparison"),
+panels = c("disparity"),
 colors = colors_comparison,
 palette = "Dark 3",
 mean_display = "expectation",
@@ -296,7 +299,8 @@ present_time = NULL,
 bands = NULL,
 n_bands = 15,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
-tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"), 
+tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"),
+xlab = "Time before present (Ma)",
 legend_pos = "bottomleft"
 )
 dev.off()
@@ -319,7 +323,7 @@ result_all <- reconstruct_empirical_moments(
     tree = tree,
     trait = trait,
     variance_probs = c(0.25, 0.50, 0.75),
-    brownian_comparison = TRUE,
+    disparity_level = TRUE,
     verbose = TRUE
 )
 
@@ -355,6 +359,7 @@ band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
 tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body mass (log)"),
 geological_scale = TRUE,
 geological_background_alpha = 0.20,
+geological_rank = c("period", "era"),
 legend_pos = "topleft"
 )
 dev.off()
@@ -366,7 +371,7 @@ dev.off()
 pdf(file = "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/man/figures/Mammal_all_comp.pdf", width = 15, height = 7)
 plot(
 result_all,
-panels = c("comparison"),
+panels = c("disparity"),
 colors = NULL,
 palette = "Dark 3",
 mean_display = "expectation",
@@ -390,6 +395,7 @@ band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
 tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body mass (log)"),
 geological_scale = TRUE,
 geological_background_alpha = 0.20,
+geological_rank = c("period", "era"),
 legend_pos = "topleft"
 )
 dev.off()

@@ -57,6 +57,22 @@ test_that("time-before-present axis uses round displayed values", {
     expect_true(all(displayed_ticks == round(displayed_ticks)))
 })
 
+test_that("geological margin accounts for every stacked scale", {
+    text_layout <- PastMoments:::.axis_text_layout(3, 2.5)
+    one_scale <- data.frame(min_ma = 0, max_ma = 1)
+    two_scales <- list(one_scale, one_scale)
+
+    one_margin <- PastMoments:::.geological_axis_margin(
+        text_layout, 2.5, one_scale
+    )
+    two_margin <- PastMoments:::.geological_axis_margin(
+        text_layout, 2.5, two_scales
+    )
+
+    expect_equal(two_margin - one_margin, 1.5 * 2.5)
+    expect_gt(two_margin, text_layout$margin)
+})
+
 
 test_that("common halo options apply to both moment panels", {
     tree <- example_tree()
@@ -168,16 +184,16 @@ test_that("axis typography enlarges spacing and works in every layout", {
     ))
 })
 
-test_that("comparison is an explicit optional panel", {
+test_that("disparity is an explicit optional panel", {
     result <- reconstruct_empirical_moments(
         example_tree(), example_trait(),
         times = seq(0.25, 2, length.out = 8),
         sigma2 = 1, variance_probs = NULL,
-        brownian_comparison = TRUE
+        disparity_level = TRUE
     )
     without_reference <- reconstruct_empirical_variance(
         example_tree(), example_trait(), times = c(0.5, 1.5),
-        sigma2 = 1, brownian_comparison = FALSE
+        sigma2 = 1, disparity_level = FALSE
     )
     filename <- tempfile(fileext = ".pdf")
     grDevices::pdf(filename, width = 9, height = 11)
@@ -187,38 +203,42 @@ test_that("comparison is an explicit optional panel", {
     }, add = TRUE)
 
     default <- plot(result, variance_envelope_style = "none")
-    expect_null(default$comparison)
+    expect_null(default$disparity)
     expect_equal(default$layout_heights, c(1.2, 1.1, 1.1))
 
     tree_panels <- plot(
-        result, panels = c("tree", "mean", "variance", "comparison"),
+        result, panels = c("tree", "mean", "variance", "disparity"),
         variance_envelope_style = "none"
     )
     expect_equal(tree_panels$layout_heights, c(1.2, 1.1, 1.1, 1.1))
-    expect_equal(tree_panels$comparison$ylim, c(-0.05, 1.05))
+    expect_equal(tree_panels$disparity$ylim, c(-0.05, 1.05))
 
     variance_panels <- plot(
-        result, panels = c("variance", "comparison"),
+        result, panels = c("variance", "disparity"),
         variance_envelope_style = "none"
     )
-    expect_equal(variance_panels$comparison$ylim, c(-0.05, 1.05))
+    expect_equal(variance_panels$disparity$ylim, c(-0.05, 1.05))
 
     moment_panels <- plot(
-        result, panels = c("mean", "variance", "comparison"),
+        result, panels = c("mean", "variance", "disparity"),
         variance_envelope_style = "none"
     )
-    expect_equal(moment_panels$comparison$ylim, c(-0.05, 1.05))
+    expect_equal(moment_panels$disparity$ylim, c(-0.05, 1.05))
 
     expect_error(
-        plot(without_reference, panels = "comparison"),
-        "brownian_comparison = TRUE"
+        plot(without_reference, panels = "disparity"),
+        "disparity_level = TRUE"
     )
-    comparison <- plot(result, panels = "comparison")
-    expect_equal(comparison$ylim, c(-0.05, 1.05))
-    expect_equal(comparison$colors, c(all = "black"))
+    disparity <- plot(
+        result,
+        panels = "disparity",
+        xlab = "Time before present (Ma)"
+    )
+    expect_equal(disparity$ylim, c(-0.05, 1.05))
+    expect_equal(disparity$colors, c(all = "black"))
 
-    mean_comparison <- plot(result, panels = c("mean", "comparison"))
-    expect_equal(mean_comparison$comparison$ylim, c(-0.05, 1.05))
+    mean_disparity <- plot(result, panels = c("mean", "disparity"))
+    expect_equal(mean_disparity$disparity$ylim, c(-0.05, 1.05))
 })
 
 test_that("the first non-tree panel carries the clade legend", {
@@ -228,7 +248,7 @@ test_that("the first non-tree panel carries the clade legend", {
         clades = list(left = c("a", "b"), right = c("c", "d")),
         sigma2 = 1,
         variance_probs = NULL,
-        brownian_comparison = TRUE
+        disparity_level = TRUE
     )
     filename <- tempfile(fileext = ".pdf")
     grDevices::pdf(filename, width = 9, height = 11)
@@ -244,20 +264,20 @@ test_that("the first non-tree panel carries the clade legend", {
     )
     expect_identical(variance_first$variance$legend_pos, "topright")
 
-    comparison_first <- plot(
+    disparity_first <- plot(
         result,
-        panels = c("tree", "comparison")
+        panels = c("tree", "disparity")
     )
-    expect_identical(comparison_first$comparison$legend_pos, "topright")
+    expect_identical(disparity_first$disparity$legend_pos, "topright")
 
     mean_first <- plot(
         result,
-        panels = c("tree", "mean", "variance", "comparison"),
+        panels = c("tree", "mean", "variance", "disparity"),
         variance_envelope_style = "none"
     )
     expect_identical(mean_first$mean$legend_pos, "topright")
     expect_false(mean_first$variance$legend_pos)
-    expect_false(mean_first$comparison$legend_pos)
+    expect_false(mean_first$disparity$legend_pos)
 })
 
 
@@ -432,6 +452,22 @@ test_that("geological scale validates its plotting context", {
         "must be a finite scalar in \\[0, 1\\]"
     )
     expect_error(
+        plot(result, geological_rank = "age"),
+        "geological_rank must be one or more"
+    )
+    expect_error(
+        plot(result, geological_rank = c("period", "period")),
+        "unique values"
+    )
+    expect_error(
+        plot(result, geological_axis_args = list(side = 2)),
+        "cannot override layout-controlled argument"
+    )
+    expect_error(
+        plot(result, geological_axis_args = list(1)),
+        "must be a named list"
+    )
+    expect_error(
         plot(result, geological_scale = TRUE),
         "requires time_orientation"
     )
@@ -452,22 +488,30 @@ test_that("geological scale validates its plotting context", {
         expect_true(info$geological_scale)
         expect_equal(info$geological_background_alpha, 0.12)
 
+        stage_info <- plot(
+            result, time_orientation = "before_present",
+            geological_scale = TRUE,
+            geological_rank = c("era", "period", "stage"),
+            geological_axis_args = list(abbr = TRUE, rot = 45, lab_size = 0.8)
+        )
+        expect_true(stage_info$geological_scale)
+
         moment_info <- plot(
             result, panels = c("mean", "variance"),
             time_orientation = "before_present", geological_scale = TRUE
         )
         expect_true(moment_info$geological_scale)
 
-        comparison_result <- reconstruct_empirical_moments(
+        disparity_result <- reconstruct_empirical_moments(
             example_tree(), example_trait(),
             times = seq(0.25, 2, length.out = 8),
             sigma2 = 1, variance_probs = NULL,
-            brownian_comparison = TRUE
+            disparity_level = TRUE
         )
-        comparison_info <- plot(
-            comparison_result, panels = "comparison",
+        disparity_info <- plot(
+            disparity_result, panels = "disparity",
             time_orientation = "before_present", geological_scale = TRUE
         )
-        expect_true(comparison_info$geological_scale)
+        expect_true(disparity_info$geological_scale)
     }
 })

@@ -39,7 +39,7 @@
                                    sigma2 = NULL,
                                    compute_mean = TRUE,
                                    compute_variance = TRUE,
-                                   brownian_comparison = FALSE,
+                                   disparity_level = FALSE,
                                    mean_probs = c(0.25, 0.50, 0.75),
                                    variance_probs = NULL,
                                    quantile_method = c("qapprox", "davies", "liu"),
@@ -52,17 +52,17 @@
         is.na(compute_variance) || (!compute_mean && !compute_variance)) {
         stop("At least one of compute_mean and compute_variance must be TRUE.")
     }
-    if (!is.logical(brownian_comparison) ||
-        length(brownian_comparison) != 1L || is.na(brownian_comparison)) {
-        stop("brownian_comparison must be TRUE or FALSE.")
+    if (!is.logical(disparity_level) ||
+        length(disparity_level) != 1L || is.na(disparity_level)) {
+        stop("disparity_level must be TRUE or FALSE.")
     }
-    if (brownian_comparison && !compute_variance) {
-        stop("brownian_comparison requires compute_variance = TRUE.")
+    if (disparity_level && !compute_variance) {
+        stop("disparity_level requires compute_variance = TRUE.")
     }
-    if (brownian_comparison &&
+    if (disparity_level &&
         !requireNamespace("CompQuadForm", quietly = TRUE)) {
         stop(
-            "Package 'CompQuadForm' is required when brownian_comparison = TRUE.",
+            "Package 'CompQuadForm' is required when disparity_level = TRUE.",
             call. = FALSE
         )
     }
@@ -122,7 +122,7 @@
         empvar_sqrt_expectation <- matrix(NA_real_, nT, nC)
         empvar_jensen_ratio <- matrix(NA_real_, nT, nC)
         empvar_jensen_gap <- matrix(NA_real_, nT, nC)
-        if (brownian_comparison) {
+        if (disparity_level) {
             empvar_superiority <- matrix(NA_real_, nT, nC)
         }
         empvar_quantiles <- array(
@@ -151,7 +151,7 @@
             check_psd = check_psd,
             psd_tol = psd_tol
         )
-        unconditional_spectrum_cache <- if (brownian_comparison) {
+        unconditional_spectrum_cache <- if (disparity_level) {
             new.env(parent = emptyenv())
         } else {
             NULL
@@ -212,7 +212,7 @@
                 empvar_sqrt_expectation[k, j] <- sv$sqrt_expected_variance
                 empvar_jensen_ratio[k, j] <- sv$jensen_ratio
                 empvar_jensen_gap[k, j] <- sv$jensen_gap
-                if (brownian_comparison && m >= 2L) {
+                if (disparity_level && m >= 2L) {
                     cache_key <- paste(idx, collapse = ",")
                     if (exists(
                         cache_key, envir = unconditional_spectrum_cache,
@@ -298,8 +298,8 @@
         result$variance$expected_sd <- as.vector(empvar_expected_sd)
         result$variance$jensen_ratio <- as.vector(empvar_jensen_ratio)
         result$variance$jensen_gap <- as.vector(empvar_jensen_gap)
-        if (brownian_comparison) {
-            result$variance$variance_superiority <- as.vector(
+        if (disparity_level) {
+            result$variance$disparity_level <- as.vector(
                 empvar_superiority
             )
         }
@@ -312,7 +312,7 @@
     result$mean_probs <- mean_probs
     result$variance_probs <- variance_probs
     result$quantile_method <- quantile_method
-    result$brownian_comparison <- brownian_comparison
+    result$disparity_level <- disparity_level
     result$tree <- tree
     result$trait <- setup$trait
     result
@@ -336,7 +336,7 @@
                 mean_probs = engine$mean_probs,
                 variance_probs = engine$variance_probs,
                 quantile_method = engine$quantile_method,
-                brownian_comparison = engine$brownian_comparison
+                disparity_level = engine$disparity_level
             )
         ),
         class = "empirical_moment_reconstruction"

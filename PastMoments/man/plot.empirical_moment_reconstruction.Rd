@@ -31,6 +31,8 @@
   band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
   legend_pos = "topright",
   geological_scale = FALSE,
+  geological_rank = "period",
+  geological_axis_args = list(),
   geological_background_alpha = 0.12,
   ...
 )
@@ -39,8 +41,8 @@
 \item{x}{An object of class \code{empirical_moment_reconstruction}.}
 
 \item{panels}{Character vector selecting \code{"tree"}, \code{"mean"}, \code{"variance"},
-and/or \code{"comparison"}. Defaults to the available tree and moment panels;
-the optional comparison panel must be requested explicitly. Panels are
+and/or \code{"disparity"}. Defaults to the available tree and moment panels;
+the optional disparity panel must be requested explicitly. Panels are
 drawn in canonical order.}
 
 \item{colors, palette}{Clade colours or an HCL palette name. \code{colors} may be
@@ -97,6 +99,17 @@ last time-based panel using \code{\link[palaeoverse:axis_geo]{palaeoverse::axis_
 \code{time_orientation = "before_present"} and the suggested package
 \pkg{palaeoverse}; the tree panel need not be displayed. Default \code{FALSE}.}
 
+\item{geological_rank}{One or more geological ranks displayed as stacked
+scale rows, in the supplied order. Accepted values are \code{"stage"},
+\code{"sub-epoch"}, \code{"epoch"}, \code{"sub-system"}, \code{"period"} (default), \code{"era"},
+\code{"eon"}, and \code{"super-eonothem"}.}
+
+\item{geological_axis_args}{Named list of additional options passed to
+\code{\link[palaeoverse:axis_geo]{palaeoverse::axis_geo()}}, for example \code{list(abbr = TRUE, rot = 45)}.
+Arguments controlling integration with the surrounding plot (\code{side},
+\code{intervals}, \code{height}, \code{tick_at}, \code{tick_labels}, \code{title}, \code{phylo}, and
+\code{cex.axis}) cannot be overridden.}
+
 \item{geological_background_alpha}{Opacity of the geological-period colours
 drawn behind every time-based panel when \code{geological_scale = TRUE}.
 Must lie in \verb{[0, 1]}; \code{0} suppresses the coloured backgrounds. Default
@@ -124,10 +137,10 @@ from top-level options; unknown names in a style list cause an error.
 \subsection{General options}{
 \itemize{
 \item \code{panels = NULL}: panels to display, chosen from \code{"tree"}, \code{"mean"},
-\code{"variance"}, and \code{"comparison"}. \code{NULL} selects every available tree and
-moment panel, but not the optional comparison panel. Irrespective of the
+\code{"variance"}, and \code{"disparity"}. \code{NULL} selects every available tree and
+moment panel, but not the optional disparity panel. Irrespective of the
 supplied order, panels are drawn in canonical
-tree--mean--variance--comparison order.
+tree--mean--variance--disparity order.
 \item \code{colors = NULL}: clade colours. A named vector matches colours to clade
 names; missing or unnamed colours are completed from \code{palette}.
 \item \code{palette = "Dark 3"}: HCL palette used to generate missing clade colours.
@@ -162,6 +175,12 @@ bands.
 time-based panel. This requires \code{time_orientation = "before_present"} and
 the suggested package \pkg{palaeoverse}, but does not require the tree
 panel.
+\item \code{geological_rank = "period"}: one or more stratigraphic ranks displayed
+as stacked rows in the supplied order; for example
+\code{c("stage", "period", "era")}. The first rank supplies the transparent
+geological backgrounds drawn behind the time-based panels.
+\item \code{geological_axis_args = list()}: additional named options for
+\code{\link[palaeoverse:axis_geo]{palaeoverse::axis_geo()}}, such as \code{list(abbr = TRUE, rot = 45)}.
 \item \code{geological_background_alpha = 0.12}: opacity in \verb{[0, 1]} of geological
 period colours behind all time-based panels; zero suppresses them.
 }
@@ -201,11 +220,11 @@ suppresses both.
 \code{c(0.025, 0.975)}; \code{NULL} selects the outermost available interval.
 \item \code{variance_style = list()}: panel styles listed under \code{variance_style}
 below.
-\item \code{panels = "comparison"}: display
+\item \code{panels = "disparity"}: display
 \verb{P(reconstructed variance > Brownian variance)} on \verb{[0, 1]}, with a
 horizontal reference at \code{0.5}. This is a descriptive probability, not a
 p-value, and requires a reconstruction computed with
-\code{brownian_comparison = TRUE}.
+\code{disparity_level = TRUE}.
 }
 
 A requested median or quantile envelope is silently omitted when the
@@ -304,14 +323,17 @@ plot(
   variance_style = list(median_lty = 3)
 )
 
-# Add geological periods to a reconstruction expressed before present.
+# Stack stages, periods, and eras, and customise their labels. The first
+# rank supplies the transparent geological backgrounds.
 plot(
   reconstruction,
   time_orientation = "before_present",
-  geological_scale = TRUE
+  geological_scale = TRUE,
+  geological_rank = c("stage", "period", "era"),
+  geological_axis_args = list(abbr = TRUE, rot = 45)
 )
 
 # Display the optional Brownian probability-of-superiority curve.
-plot(reconstruction_with_reference, panels = c("variance", "comparison"))
+plot(reconstruction_with_reference, panels = c("variance", "disparity"))
 }
 }

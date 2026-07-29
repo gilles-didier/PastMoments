@@ -127,16 +127,16 @@ result_reference <- reconstruct_empirical_moments(
     trait,
     times = seq(0.1, 2, length.out = 50),
     sigma2 = 1,
-    brownian_comparison = TRUE
+    disparity_level = TRUE
 )
 
 plot(
     result_reference,
-    panels = c("tree", "mean", "variance", "comparison")
+    panels = c("tree", "mean", "variance", "disparity")
 )
 ```
 
-Variance rows then contain `variance_superiority`, equal to
+Variance rows then contain `disparity_level`, equal to
 `P(reconstructed variance > Brownian variance)` for independent draws from the
 conditional and unconditional distributions. The calculation uses Davies'
 algorithm with Imhof's method as a deterministic fallback. It is a descriptive

@@ -20,6 +20,11 @@
   the corresponding envelope and display options.
 * Renamed the plot argument `time_scale` to `time_orientation`.
 * Added the exact unconditional Brownian empirical-variance reference,
-  enabled with `brownian_comparison = TRUE`, optional time-dependent
-  `variance_superiority` output, and an optional `"comparison"` entry in
+  enabled with `disparity_level = TRUE`, optional time-dependent
+  `disparity_level` output, and an optional `"disparity"` entry in
   `plot()`'s `panels` argument.
+* Geological scales can now select and stack any GTS2020 ranks with
+  `geological_rank` (for example `c("stage", "period", "era")`), and pass
+  label and rendering options to `palaeoverse::axis_geo()` through
+  `geological_axis_args`. The first requested rank supplies the transparent
+  geological backgrounds.
