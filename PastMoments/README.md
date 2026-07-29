@@ -48,18 +48,8 @@ plot(result)
 For an empirical variance `V(t)`, variance reconstruction rows include:
 
 - `expected_variance`: `E[V(t) | data]`;
-- `sqrt_expected_variance`: the root expected empirical variance
-  `sqrt(E[V(t) | data])`;
 - `expected_sd`: the expected empirical standard deviation
-  `E[sqrt(V(t)) | data]`;
-- `jensen_ratio`: `expected_sd / sqrt_expected_variance`;
-- `jensen_gap`: `sqrt_expected_variance - expected_sd`.
-
-The ratio is defined as one when `V(t)` is identically zero. Because square root
-is concave, Jensen's inequality gives
-`E[sqrt(V(t)) | data] <= sqrt(E[V(t) | data])`. The gap between these quantities
-is therefore a Jensen effect. In particular, `sqrt(E[V(t) | data])` is not the
-expected standard deviation.
+  `E[sqrt(V(t)) | data]`.
 
 `expected_sd` is evaluated without simulation. Internally,
 `Q = (n - 1) V` is represented as a weighted sum of independent noncentral
@@ -75,16 +65,15 @@ L(t) = exp(-c t) product_j (1 + 2 lambda_j t)^(-1/2)
 This fractional-moment identity is Proposition 5 of Cressie and Borkent
 (1986), *The moment generating function has its moments*, Journal of
 Statistical Planning and Inference 13:337--344. It is evaluated using
-deterministic one-dimensional adaptive integration. The existing mean-spread
-plot retains the root expected empirical variance by default. Select the new
-quantity explicitly with:
+deterministic one-dimensional adaptive integration. Select this quantity as a
+mean-panel envelope with:
 
 ```r
 plot(
     result,
     panels = "mean",
     mean_envelope = "expected_sd",
-    mean_envelope_legend = TRUE
+    mean_envelope_legend_label = "Expected empirical SD"
 )
 ```
 

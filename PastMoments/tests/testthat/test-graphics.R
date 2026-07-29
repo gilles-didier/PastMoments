@@ -298,30 +298,42 @@ test_that("empirical-spread plotting choices are explicit and compatible", {
         unlink(filename)
     }, add = TRUE)
 
-    historical <- plot(
-        result, panels = "mean",
-        mean_envelope = "sqrt_expected_variance", mean_envelope_style = "none",
-        legend_pos = FALSE
-    )
-    expect_identical(historical$envelope, "sqrt_expected_variance")
-    expect_equal(
-        historical$data$envelope,
-        historical$data$sqrt_expected_variance
+    expect_error(
+        plot(
+            result, panels = "mean",
+            mean_envelope = "sqrt_expected_variance",
+            legend_pos = FALSE
+        ),
+        "'arg' should be one of"
     )
 
     expected <- plot(
         result,
         panels = "mean",
         mean_envelope = "expected_sd",
+        mean_envelope_legend_label = "Expected empirical SD",
         mean_envelope_style = "none",
         legend_pos = FALSE
     )
+    expect_identical(expected$envelope_label, "Expected empirical SD")
     expect_equal(expected$data$envelope, expected$data$expected_sd)
-    expect_true(all(
-        expected$data$envelope <=
-            expected$data$sqrt_expected_variance + 1e-10,
-        na.rm = TRUE
-    ))
+    expect_true(all(expected$data$envelope >= 0, na.rm = TRUE))
+    labelled <- plot(
+        result,
+        panels = "mean",
+        mean_envelope = "expected_sd",
+        mean_envelope_legend_label = "Expected empirical SD"
+    )
+    expect_identical(labelled$envelope_label, "Expected empirical SD")
+    expect_error(
+        plot(
+            result,
+            panels = "mean",
+            mean_envelope = "expected_sd",
+            mean_envelope_legend_label = TRUE
+        ),
+        "must be NULL or a single character string"
+    )
 
     suppressed <- plot(
         result,

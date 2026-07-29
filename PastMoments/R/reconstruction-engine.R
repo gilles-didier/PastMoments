@@ -111,17 +111,13 @@
     }
 
     empvar_expectation <- empvar_variance <- NULL
-    empvar_expected_sd <- empvar_sqrt_expectation <- NULL
-    empvar_jensen_ratio <- empvar_jensen_gap <- NULL
+    empvar_expected_sd <- NULL
     empvar_superiority <- NULL
     empvar_quantiles <- NULL
     if (compute_variance) {
         empvar_expectation <- matrix(NA_real_, nT, nC)
         empvar_variance <- matrix(NA_real_, nT, nC)
         empvar_expected_sd <- matrix(NA_real_, nT, nC)
-        empvar_sqrt_expectation <- matrix(NA_real_, nT, nC)
-        empvar_jensen_ratio <- matrix(NA_real_, nT, nC)
-        empvar_jensen_gap <- matrix(NA_real_, nT, nC)
         if (disparity_level) {
             empvar_superiority <- matrix(NA_real_, nT, nC)
         }
@@ -209,9 +205,6 @@
                 empvar_expectation[k, j] <- sv$expectation
                 empvar_variance[k, j] <- sv$variance
                 empvar_expected_sd[k, j] <- sv$expected_sd
-                empvar_sqrt_expectation[k, j] <- sv$sqrt_expected_variance
-                empvar_jensen_ratio[k, j] <- sv$jensen_ratio
-                empvar_jensen_gap[k, j] <- sv$jensen_gap
                 if (disparity_level && m >= 2L) {
                     cache_key <- paste(idx, collapse = ",")
                     if (exists(
@@ -292,12 +285,7 @@
             probs = variance_probs
         )
         result$variance$expected_variance <- result$variance$expectation
-        result$variance$sqrt_expected_variance <- as.vector(
-            empvar_sqrt_expectation
-        )
         result$variance$expected_sd <- as.vector(empvar_expected_sd)
-        result$variance$jensen_ratio <- as.vector(empvar_jensen_ratio)
-        result$variance$jensen_gap <- as.vector(empvar_jensen_gap)
         if (disparity_level) {
             result$variance$disparity_level <- as.vector(
                 empvar_superiority

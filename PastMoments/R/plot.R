@@ -158,20 +158,16 @@
 ##
 ## The envelope is the conditional empirical-mean expectation plus or minus a
 ## selected measure of expected empirical spread among lineages. It is not an
-## uncertainty interval for the empirical mean. The historical default is the
-## root expected empirical variance, `sqrt(E[V | data])`; `spread =
-## "expected_sd"` instead uses the expected empirical standard deviation,
-## `E[sqrt(V) | data]`. Jensen's inequality implies that the latter cannot be
-## larger than the former.
+## uncertainty interval for the empirical mean. `spread = "expected_sd"` uses
+## the expected empirical standard deviation, `E[sqrt(V) | data]`.
 ##
 ## @param x A reconstruction object containing both empirical quantities.
 ## @param clades Optional clade names to display.
 ## @param colors,palette Clade colours or an HCL palette name.
 ## @param envelope How to draw the empirical-spread envelope.
 ## @param spread Quantity used as the empirical spread around the expected
-##   empirical mean. `"sqrt_expected_variance"` preserves the historical
-##   root expected empirical variance, `"expected_sd"` uses the expected
-##   empirical standard deviation, and `"none"` suppresses the envelope.
+##   empirical mean. `"expected_sd"` uses the expected empirical standard
+##   deviation, and `"none"` suppresses the envelope.
 ## @param envelope_alpha Transparency of a filled envelope.
 ## @param halo_style Whether the filled envelope is solid or hatched.
 ## @param hatch_density,hatch_angle,hatch_lwd Hatching controls.
@@ -186,10 +182,8 @@
 ## @param draw_x_axis Whether to draw the horizontal axis.
 ## @param bands,n_bands,band_color Optional alternating time bands.
 ## @param legend_pos Legend position, or `FALSE`.
-## @param spread_legend Whether to identify the empirical-spread envelope in a
-##   separate legend. This legend explicitly distinguishes empirical spread
-##   among lineages from uncertainty about the empirical mean.
-## @param spread_legend_pos Position of the empirical-spread legend.
+## @param spread_legend_label Optional text identifying the empirical-spread
+##   envelope in the clade legend. `NULL` adds no envelope entry.
 ## @param expectation_lwd Width of the expectation curve.
 ## @param cex.lab,cex.axis,cex.legend Text scaling parameters.
 ## @param ylim_expand Relative expansion of an automatically computed y range.
@@ -201,7 +195,7 @@
     colors = NULL,
     palette = "Dark 3",
     envelope = c("ribbon", "lines", "both", "none"),
-    spread = c("sqrt_expected_variance", "expected_sd", "none"),
+    spread = c("expected_sd", "none"),
     envelope_alpha = 0.14,
     halo_style = c("hatched", "solid"),
     hatch_density = 18,
@@ -228,8 +222,7 @@
     geological_present_time = NULL,
     geological_background_alpha = 0.12,
     legend_pos = "topright",
-    spread_legend = FALSE,
-    spread_legend_pos = "topleft",
+    spread_legend_label = NULL,
     show_expectation = TRUE,
     expectation_lwd = 2,
     cex.lab = 1.35,
@@ -243,6 +236,12 @@
     spread <- match.arg(spread)
     halo_style <- match.arg(halo_style)
     time_orientation <- match.arg(time_orientation)
+    if (!is.null(spread_legend_label) &&
+        (!is.character(spread_legend_label) ||
+         length(spread_legend_label) != 1L ||
+         is.na(spread_legend_label))) {
+        stop("spread_legend_label must be NULL or a single character string.")
+    }
     if (!is.logical(hatched_outline) || length(hatched_outline) != 1L || is.na(hatched_outline)) {
         stop("hatched_outline must be TRUE or FALSE.")
     }
@@ -297,27 +296,6 @@
         )
     }
 
-    v <- d$empirical_variance_expectation
-    finite_v <- v[is.finite(v)]
-    scale <- if (length(finite_v) == 0L) 1 else max(1, max(abs(finite_v)))
-    substantially_negative <- is.finite(v) & v < -1e-10 * scale
-    if (any(substantially_negative)) {
-        warning(
-            "Negative expected empirical variances were found; their envelopes ",
-            "are set to NA."
-        )
-    }
-    small_negative <- is.finite(v) & v < 0 & !substantially_negative
-    v[small_negative] <- 0
-
-    d$sqrt_expected_variance <- ifelse(
-        is.finite(v) & v >= 0,
-        sqrt(v),
-        NA_real_
-    )
-    # Retain the old merged-data field for backward compatibility.  Its value
-    # has always been sqrt(E[V]), not E[sqrt(V)].
-    d$empirical_sd <- d$sqrt_expected_variance
     if (spread == "expected_sd" && !"expected_sd" %in% names(d)) {
         stop(
             "spread = 'expected_sd' requires a reconstruction containing ",
@@ -327,7 +305,6 @@
     }
     d$envelope <- switch(
         spread,
-        sqrt_expected_variance = d$sqrt_expected_variance,
         expected_sd = d$expected_sd,
         none = 0
     )
@@ -450,36 +427,29 @@
     }
     graphics::axis(2, cex.axis = cex.axis)
 
+    show_spread_legend <- spread != "none" && envelope != "none" &&
+        !is.null(spread_legend_label)
     if (!is.null(legend_pos) && !identical(legend_pos, FALSE)) {
+        legend_labels <- c(
+            clade_names,
+            if (show_spread_legend) spread_legend_label
+        )
+        legend_colors <- c(
+            unname(cols[clade_names]),
+            if (show_spread_legend) {
+                grDevices::adjustcolor("grey40", alpha.f = envelope_alpha)
+            }
+        )
         graphics::legend(
             legend_pos,
-            legend = clade_names,
-            col = unname(cols[clade_names]),
-            lty = 1,
-            lwd = expectation_lwd,
-            bty = "n",
-            cex = cex.legend
-        )
-    }
-
-    if (spread != "none" && envelope != "none" && isTRUE(spread_legend) &&
-        !is.null(spread_legend_pos) &&
-        !identical(spread_legend_pos, FALSE)) {
-        spread_label <- switch(
-            spread,
-            expected_sd = paste0(
-                "Expected empirical SD among lineages (not mean uncertainty)"
+            legend = legend_labels,
+            col = legend_colors,
+            lty = c(rep(1, length(clade_names)), if (show_spread_legend) NA),
+            lwd = c(
+                rep(expectation_lwd, length(clade_names)),
+                if (show_spread_legend) NA
             ),
-            sqrt_expected_variance = paste0(
-                "Root expected empirical variance among lineages ",
-                "(not mean uncertainty)"
-            )
-        )
-        graphics::legend(
-            spread_legend_pos,
-            legend = spread_label,
-            fill = grDevices::adjustcolor("grey40", alpha.f = envelope_alpha),
-            border = NA,
+            pch = c(rep(NA, length(clade_names)), if (show_spread_legend) 15),
             bty = "n",
             cex = cex.legend
         )
@@ -493,16 +463,7 @@
         envelope = spread,
         legend_pos = legend_pos,
         show_expectation = show_expectation,
-        envelope_label = if (spread == "none") {
-            NULL
-        } else if (spread == "expected_sd") {
-            "Expected empirical SD among lineages (not mean uncertainty)"
-        } else {
-            paste0(
-                "Root expected empirical variance among lineages ",
-                "(not mean uncertainty)"
-            )
-        },
+        envelope_label = spread_legend_label,
         data = d
     ))
 }
@@ -898,8 +859,8 @@
     colors = NULL,
     palette = "Dark 3",
     mean_display = c("expectation", "none"),
-    mean_envelope = c("conditional_quantiles", "expected_sd", "sqrt_expected_variance", "none"),
-    mean_envelope_legend = FALSE,
+    mean_envelope = c("conditional_quantiles", "expected_sd", "none"),
+    mean_envelope_legend_label = NULL,
     mean_envelope_style = c("ribbon", "lines", "both", "none"),
     variance_envelope_style = c("ribbon", "lines", "both", "none"),
     mean_envelope_probs = NULL,
@@ -1043,13 +1004,12 @@
     variance_expectation <- variance_display %in% c("both", "expectation")
     variance_median <- variance_display %in% c("both", "median")
 
-    if (mean_envelope %in%
-        c("expected_sd", "sqrt_expected_variance")) {
+    if (mean_envelope == "expected_sd") {
         mean_info <- .plot_empirical_spread_panel(
             x,
             clades = clades, colors = cols,
             envelope = mean_envelope_style, spread = mean_envelope,
-            spread_legend = mean_envelope_legend,
+            spread_legend_label = mean_envelope_legend_label,
             envelope_alpha = mean_halo_alpha,
             envelope_lwd = mean_envelope_lwd,
             envelope_lty = mean_envelope_lty,
@@ -1641,10 +1601,9 @@
 ## @param overlap_color,overlap_policy Display of overlapping memberships.
 ## @param mean_display Whether to draw the expected empirical mean.
 ## @param mean_envelope Envelope around the mean: conditional quantiles,
-##   expected empirical standard deviation, root expected empirical variance,
-##   or none.
-## @param mean_envelope_legend Whether to add an explicit legend identifying the
-##   spread as variation among lineages rather than uncertainty about the mean.
+##   expected empirical standard deviation, or none.
+## @param mean_envelope_legend_label Optional text identifying the empirical
+##   spread in the clade legend.
 ## @param show_variance_panel Whether to include the variance panel.
 ## @param mean_envelope_style,variance_envelope_style Interval display modes.
 ## @param mean_envelope_probs,variance_envelope_probs Requested interval
@@ -1691,8 +1650,8 @@
     overlap_color = "black",
     overlap_policy = c("mixed", "first", "last"),
     mean_display = c("expectation", "none"),
-    mean_envelope = c("conditional_quantiles", "expected_sd", "sqrt_expected_variance", "none"),
-    mean_envelope_legend = FALSE,
+    mean_envelope = c("conditional_quantiles", "expected_sd", "none"),
+    mean_envelope_legend_label = NULL,
     mean_envelope_style = c("ribbon", "lines", "both", "none"),
     variance_envelope_style = c("ribbon", "lines", "both", "none"),
     mean_envelope_probs = NULL,
@@ -1817,8 +1776,11 @@
         }
     }
     if (is.null(mean_halo_style)) {
-        mean_halo_style <- if (mean_envelope %in%
-            c("expected_sd", "sqrt_expected_variance")) "hatched" else "solid"
+        mean_halo_style <- if (mean_envelope == "expected_sd") {
+            "hatched"
+        } else {
+            "solid"
+        }
     } else {
         mean_halo_style <- match.arg(mean_halo_style, c("solid", "hatched"))
     }
@@ -1854,8 +1816,7 @@
     if (length(quantities) == 0L) {
         stop("x contains no plottable empirical quantity.")
     }
-    if (has_mean && mean_envelope %in%
-        c("expected_sd", "sqrt_expected_variance") &&
+    if (has_mean && mean_envelope == "expected_sd" &&
         !all(c("empirical_mean", "empirical_variance") %in% quantities)) {
         stop(
             "The selected mean_envelope requires both empirical_mean and ",
@@ -1903,7 +1864,8 @@
     } else {
         cols <- make_clade_colors(clade_names, colors = colors, palette = palette)
     }
-    clade_legend_pos <- if (implicit_all) FALSE else legend_pos
+    clade_legend_pos <- if (implicit_all &&
+        is.null(mean_envelope_legend_label)) FALSE else legend_pos
 
     xlim <- .resolve_time_window(x$time, time_start = time_start, xlim = xlim)
     if (is.null(present_time)) {
@@ -2098,15 +2060,14 @@
             mgp = text_layout$mgp
         )
 
-        if (mean_envelope %in%
-            c("expected_sd", "sqrt_expected_variance")) {
+        if (mean_envelope == "expected_sd") {
             mean_info <- .plot_empirical_spread_panel(
                 x,
                 clades = clade_names,
                 colors = cols,
                 envelope = mean_envelope_style,
                 spread = mean_envelope,
-                spread_legend = mean_envelope_legend,
+                spread_legend_label = mean_envelope_legend_label,
                 envelope_alpha = mean_halo_alpha,
                 envelope_lwd = mean_envelope_lwd,
                 envelope_lty = mean_envelope_lty,
@@ -2346,11 +2307,11 @@
 #' @param mean_display Whether to draw the expected empirical mean:
 #'   `"expectation"` (default) or `"none"`.
 #' @param mean_envelope Envelope around the mean: conditional quantiles,
-#'   expected empirical standard deviation, root expected empirical variance,
-#'   or none. Accepted values are `"conditional_quantiles"` (default),
-#'   `"expected_sd"`, `"sqrt_expected_variance"`, and `"none"`.
-#' @param mean_envelope_legend Whether to identify a lineage-dispersion
-#'   envelope explicitly. Default `FALSE`.
+#'   expected empirical standard deviation, or none. Accepted values are
+#'   `"conditional_quantiles"` (default), `"expected_sd"`, and `"none"`.
+#' @param mean_envelope_legend_label Optional text identifying the
+#'   lineage-dispersion envelope in the clade legend. `NULL` (default) adds no
+#'   envelope entry. Its position is controlled by `legend_pos`.
 #' @param mean_envelope_style,variance_envelope_style Envelope display modes:
 #'   `"ribbon"` (default), `"lines"`, `"both"`, or `"none"`.
 #' @param mean_envelope_probs,variance_envelope_probs Requested interval
@@ -2460,9 +2421,9 @@
 #' - `mean_display = "expectation"`: draw the expected empirical mean;
 #'   `"none"` suppresses the central curve.
 #' - `mean_envelope = "conditional_quantiles"`: envelope quantity. Other
-#'   choices are `"expected_sd"`, `"sqrt_expected_variance"`, and `"none"`.
-#' - `mean_envelope_legend = FALSE`: identify an `"expected_sd"` or
-#'   `"sqrt_expected_variance"` envelope in a legend.
+#'   choices are `"expected_sd"` and `"none"`.
+#' - `mean_envelope_legend_label = NULL`: add an `"expected_sd"` entry to the
+#'   clade legend when a character string is supplied; `NULL` adds no entry.
 #' - `mean_envelope_style = "ribbon"`: envelope rendering; `"lines"` draws
 #'   boundaries only, `"both"` draws ribbon and boundaries, and `"none"`
 #'   suppresses both.
@@ -2513,19 +2474,15 @@
 #'
 #' ## `mean_style`
 #'
-#' - `halo_style = "solid"` and `halo_alpha = 0.14`: overrides for the mean
-#'   envelope.
 #' - `ylim = NULL`: fixed two-element y range; `NULL` computes it from data.
 #' - `expectation_lwd = 2`: expected-mean curve width.
 #' - `envelope_lwd = 0.8`, `envelope_lty = 3`: boundary style for an
-#'   `"expected_sd"` or `"sqrt_expected_variance"` envelope.
+#'   `"expected_sd"` envelope.
 #' - `ylim_expand = 0.06`: relative padding added to an automatically computed
 #'   y range for an empirical-spread envelope.
 #'
 #' ## `variance_style`
 #'
-#' - `halo_style = "solid"` and `halo_alpha = 0.14`: overrides for the
-#'   variance envelope.
 #' - `ylim = NULL`: fixed two-element y range; `NULL` computes it from data.
 #' - `expectation_lwd = 2`: expected-variance curve width.
 #' - `median_lwd = 1.3`, `median_lty = 2`: median-curve width and line type.
@@ -2595,8 +2552,8 @@ plot.empirical_moment_reconstruction <- function(
     colors = NULL,
     palette = "Dark 3",
     mean_display = c("expectation", "none"),
-    mean_envelope = c("conditional_quantiles", "expected_sd", "sqrt_expected_variance", "none"),
-    mean_envelope_legend = FALSE,
+    mean_envelope = c("conditional_quantiles", "expected_sd", "none"),
+    mean_envelope_legend_label = NULL,
     mean_envelope_style = c("ribbon", "lines", "both", "none"),
     variance_envelope_style = c("ribbon", "lines", "both", "none"),
     mean_envelope_probs = NULL,
@@ -2652,6 +2609,15 @@ plot.empirical_moment_reconstruction <- function(
     mean_envelope_style <- match.arg(mean_envelope_style)
     variance_envelope_style <- match.arg(variance_envelope_style)
     time_orientation <- match.arg(time_orientation)
+    if (!is.null(mean_envelope_legend_label) &&
+        (!is.character(mean_envelope_legend_label) ||
+         length(mean_envelope_legend_label) != 1L ||
+         is.na(mean_envelope_legend_label))) {
+        stop(
+            "mean_envelope_legend_label must be NULL or a single ",
+            "character string."
+        )
+    }
     if (!is.logical(geological_scale) || length(geological_scale) != 1L ||
         is.na(geological_scale)) {
         stop("geological_scale must be TRUE or FALSE.")
@@ -2806,7 +2772,7 @@ plot.empirical_moment_reconstruction <- function(
             tree = tree, trait = trait, panels = panels,
             show_disparity = show_disparity,
             mean_display = mean_display, mean_envelope = mean_envelope,
-            mean_envelope_legend = mean_envelope_legend,
+            mean_envelope_legend_label = mean_envelope_legend_label,
             mean_envelope_style = mean_envelope_style, variance_envelope_style = variance_envelope_style,
             mean_envelope_probs = mean_envelope_probs,
             variance_envelope_probs = variance_envelope_probs,
@@ -2848,7 +2814,7 @@ plot.empirical_moment_reconstruction <- function(
     if (all(c("mean", "variance") %in% panels)) {
         args <- c(base_args, list(
             mean_display = mean_display, mean_envelope = mean_envelope,
-            mean_envelope_legend = mean_envelope_legend,
+            mean_envelope_legend_label = mean_envelope_legend_label,
             mean_envelope_style = mean_envelope_style, variance_envelope_style = variance_envelope_style,
             mean_envelope_probs = mean_envelope_probs,
             variance_envelope_probs = variance_envelope_probs,
@@ -2923,15 +2889,14 @@ plot.empirical_moment_reconstruction <- function(
             expectation_lwd = mean$expectation_lwd
         ), dots)
         mean_fun <- .plot_empirical_mean_panel
-        if (mean_envelope %in%
-            c("expected_sd", "sqrt_expected_variance")) {
+        if (mean_envelope == "expected_sd") {
             mean_fun <- .plot_empirical_spread_panel
             mean_args$interval <- NULL
             mean_args$interval_probs <- NULL
             mean_args$interval_alpha <- NULL
             mean_args$envelope <- mean_envelope_style
             mean_args$spread <- mean_envelope
-            mean_args$spread_legend <- mean_envelope_legend
+            mean_args$spread_legend_label <- mean_envelope_legend_label
             mean_args$envelope_alpha <- mean$halo_alpha
             mean_args$envelope_lwd <- mean$envelope_lwd
             mean_args$envelope_lty <- mean$envelope_lty
@@ -3027,14 +2992,13 @@ plot.empirical_moment_reconstruction <- function(
             geological_present_time = present_time,
             geological_background_alpha = geological_background_alpha
         ), dots)
-        if (mean_envelope %in%
-            c("expected_sd", "sqrt_expected_variance")) {
+        if (mean_envelope == "expected_sd") {
             args$interval <- NULL
             args$interval_probs <- NULL
             args$interval_alpha <- NULL
             args$envelope <- mean_envelope_style
             args$spread <- mean_envelope
-            args$spread_legend <- mean_envelope_legend
+            args$spread_legend_label <- mean_envelope_legend_label
             args$envelope_alpha <- mean$halo_alpha
             args$envelope_lwd <- mean$envelope_lwd
             args$envelope_lty <- mean$envelope_lty

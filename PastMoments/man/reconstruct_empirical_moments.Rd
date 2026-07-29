@@ -50,28 +50,26 @@ reconstruct_empirical_moments(
   probability of superiority, not a p-value.}
 }
 \details{
-The unknown Brownian root value is integrated out using the equivalent
-re-rooting representation. Empirical-mean quantiles are Gaussian. Empirical-
-variance expectations and variances are analytic; requested quantiles require
-\pkg{Qapprox} or \pkg{CompQuadForm}, depending on \code{quantile_method}.
-The expected empirical standard deviation \code{expected_sd} is
-\eqn{E[\sqrt{V}\mid data]}. Internally, \eqn{Q=(n-1)V} is represented as a
-weighted sum of independent noncentral chi-square variables plus a nonnegative
-deterministic term. If \eqn{L} is its Laplace transform, the computation uses
-\eqn{E[\sqrt{Q}]=\pi^{-1/2}\int_0^\infty t^{-1/2}\{-L'(t)\}\,dt} and
-deterministic one-dimensional adaptive integration.
-It differs from the root expected empirical variance
-\code{sqrt_expected_variance}, \eqn{\sqrt{E[V\mid data]}}. Jensen's inequality
-gives \eqn{E[\sqrt{V}\mid data] \leq \sqrt{E[V\mid data]}}; the difference is a
-Jensen effect.
+All three functions reconstruct conditional empirical quantities through time
+under the same Brownian model. At each requested time and for each clade, they
+identify the active lineages and condition their trait distribution on the
+observed tip values. The unknown Brownian root value is integrated out. When
+\code{sigma2} is not supplied, it is estimated once by REML.
 
-With \code{disparity_level = TRUE}, the unconditional covariance is computed
-at exactly the same active points as the conditional reconstruction. Its root
-value can be fixed arbitrarily because empirical variance uses only contrasts.
-The difference of the two independent quadratic forms is evaluated
-deterministically by Davies' algorithm, with Imhof's method as a fallback.
-The resulting probability is not a test statistic and its null distribution
-is not generally uniform.
+\code{reconstruct_empirical_mean()} returns the expectation, variance, and
+requested Gaussian quantiles of the empirical mean.
+\code{reconstruct_empirical_variance()} returns the expectation and variance
+of the empirical variance, together with the expected empirical standard
+deviation \code{expected_sd}, equal to
+\eqn{E[\sqrt{V}\mid data]}. Variance quantiles are optional because they require
+numerical evaluation of a Gaussian quadratic-form distribution.
+\code{reconstruct_empirical_moments()} computes both sets of quantities in one
+traversal of the time grid.
+
+When \code{disparity_level = TRUE}, variance rows additionally report the
+probability that an independent draw from the conditional empirical-variance
+distribution exceeds an independent draw from the corresponding unconditional
+Brownian distribution. This is a descriptive probability, not a p-value.
 }
 \references{
 Cressie, N. and Borkent, M. (1986). The moment generating function has its
@@ -84,9 +82,7 @@ component has one row per time and clade. Common columns are \code{time},
 \code{clade}, \code{n_lineages}, \code{quantity}, \code{expectation}, and
 \code{variance}. The object also contains the tree, aligned tip trait,
 normalized clades, model information, and reconstruction settings. Variance
-rows additionally contain \code{expected_variance},
-\code{sqrt_expected_variance}, \code{expected_sd}, \code{jensen_ratio}, and
-\code{jensen_gap}. The ratio is one when the variance is identically zero.
+rows additionally contain \code{expected_variance} and \code{expected_sd}.
 When requested, variance rows also contain \code{disparity_level}.
 }
 \examples{

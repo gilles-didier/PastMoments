@@ -10,9 +10,8 @@
   colors = NULL,
   palette = "Dark 3",
   mean_display = c("expectation", "none"),
-  mean_envelope = c("conditional_quantiles", "expected_sd", "sqrt_expected_variance",
-    "none"),
-  mean_envelope_legend = FALSE,
+  mean_envelope = c("conditional_quantiles", "expected_sd", "none"),
+  mean_envelope_legend_label = NULL,
   mean_envelope_style = c("ribbon", "lines", "both", "none"),
   variance_envelope_style = c("ribbon", "lines", "both", "none"),
   mean_envelope_probs = NULL,
@@ -53,12 +52,12 @@ whose default is \code{"Dark 3"}.}
 \code{"expectation"} (default) or \code{"none"}.}
 
 \item{mean_envelope}{Envelope around the mean: conditional quantiles,
-expected empirical standard deviation, root expected empirical variance,
-or none. Accepted values are \code{"conditional_quantiles"} (default),
-\code{"expected_sd"}, \code{"sqrt_expected_variance"}, and \code{"none"}.}
+expected empirical standard deviation, or none. Accepted values are
+\code{"conditional_quantiles"} (default), \code{"expected_sd"}, and \code{"none"}.}
 
-\item{mean_envelope_legend}{Whether to identify a lineage-dispersion
-envelope explicitly. Default \code{FALSE}.}
+\item{mean_envelope_legend_label}{Optional text identifying the
+lineage-dispersion envelope in the clade legend. \code{NULL} (default) adds no
+envelope entry. Its position is controlled by \code{legend_pos}.}
 
 \item{mean_envelope_style, variance_envelope_style}{Envelope display modes:
 \code{"ribbon"} (default), \code{"lines"}, \code{"both"}, or \code{"none"}.}
@@ -197,9 +196,9 @@ axis represents the trait rather than time.
 \item \code{mean_display = "expectation"}: draw the expected empirical mean;
 \code{"none"} suppresses the central curve.
 \item \code{mean_envelope = "conditional_quantiles"}: envelope quantity. Other
-choices are \code{"expected_sd"}, \code{"sqrt_expected_variance"}, and \code{"none"}.
-\item \code{mean_envelope_legend = FALSE}: identify an \code{"expected_sd"} or
-\code{"sqrt_expected_variance"} envelope in a legend.
+choices are \code{"expected_sd"} and \code{"none"}.
+\item \code{mean_envelope_legend_label = NULL}: add an \code{"expected_sd"} entry to the
+clade legend when a character string is supplied; \code{NULL} adds no entry.
 \item \code{mean_envelope_style = "ribbon"}: envelope rendering; \code{"lines"} draws
 boundaries only, \code{"both"} draws ribbon and boundaries, and \code{"none"}
 suppresses both.
@@ -256,12 +255,10 @@ spacing and plot margins expand automatically when either value grows.
 
 \subsection{\code{mean_style}}{
 \itemize{
-\item \code{halo_style = "solid"} and \code{halo_alpha = 0.14}: overrides for the mean
-envelope.
 \item \code{ylim = NULL}: fixed two-element y range; \code{NULL} computes it from data.
 \item \code{expectation_lwd = 2}: expected-mean curve width.
 \item \code{envelope_lwd = 0.8}, \code{envelope_lty = 3}: boundary style for an
-\code{"expected_sd"} or \code{"sqrt_expected_variance"} envelope.
+\code{"expected_sd"} envelope.
 \item \code{ylim_expand = 0.06}: relative padding added to an automatically computed
 y range for an empirical-spread envelope.
 }
@@ -269,8 +266,6 @@ y range for an empirical-spread envelope.
 
 \subsection{\code{variance_style}}{
 \itemize{
-\item \code{halo_style = "solid"} and \code{halo_alpha = 0.14}: overrides for the
-variance envelope.
 \item \code{ylim = NULL}: fixed two-element y range; \code{NULL} computes it from data.
 \item \code{expectation_lwd = 2}: expected-variance curve width.
 \item \code{median_lwd = 1.3}, \code{median_lty = 2}: median-curve width and line type.

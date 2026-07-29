@@ -71,9 +71,9 @@ test_that("expected SD handles positive and zero deterministic forms", {
         probs = NULL, quantile_method = "qapprox"
     )
     expect_identical(summary$expected_sd, 0)
-    expect_identical(summary$sqrt_expected_variance, 0)
-    expect_identical(summary$jensen_gap, 0)
-    expect_identical(summary$jensen_ratio, 1)
+    expect_false(any(c(
+        "sqrt_expected_variance", "jensen_gap", "jensen_ratio"
+    ) %in% names(summary)))
 })
 
 

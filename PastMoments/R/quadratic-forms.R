@@ -606,27 +606,12 @@
     )
 
     expected_variance <- unname(moments["expectation"])
-    sqrt_expected_variance <- sqrt(expected_variance)
-    jensen_gap <- sqrt_expected_variance - expected_sd
-    numerical_tol <- 1e-8 * max(1, sqrt_expected_variance)
-    if (jensen_gap < 0 && jensen_gap > -numerical_tol) {
-        expected_sd <- sqrt_expected_variance
-        jensen_gap <- 0
-    }
-    jensen_ratio <- if (sqrt_expected_variance == 0) {
-        1
-    } else {
-        expected_sd / sqrt_expected_variance
-    }
 
     list(
         expectation = expected_variance,
         variance = unname(moments["variance"]),
         expected_variance = expected_variance,
-        sqrt_expected_variance = sqrt_expected_variance,
         expected_sd = expected_sd,
-        jensen_ratio = jensen_ratio,
-        jensen_gap = jensen_gap,
         quantiles = quantiles,
         decomposition = decomposition
     )

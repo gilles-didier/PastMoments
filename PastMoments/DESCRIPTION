@@ -1,7 +1,7 @@
 Package: PastMoments
 Type: Package
 Title: Reconstruct Empirical Moments of Traits through Phylogenetic Time
-Version: 0.0.0.9000
+Version: 0.1
 Authors@R: c(
     person(
         given = "Gilles",
