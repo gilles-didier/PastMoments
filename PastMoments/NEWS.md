@@ -20,9 +20,14 @@
   the corresponding envelope and display options.
 * Renamed the plot argument `time_scale` to `time_orientation`.
 * Added the exact unconditional Brownian empirical-variance reference,
-  enabled with `disparity_level = TRUE`, optional time-dependent
-  `disparity_level` output, and an optional `"disparity"` entry in
+  selected with `quantities = "disparity_level"`, optional time-dependent
+  `disparity_level` output, and an optional `"disparity_level"` entry in
   `plot()`'s `panels` argument.
+* Consolidated reconstruction calculations into
+  `reconstruct_empirical_moments()`. Its `quantities` argument selects
+  `"mean"`, `"variance"`, and/or `"disparity_level"`, with all three enabled
+  by default. Removed the separate mean and variance reconstruction functions
+  and the former logical `disparity_level` argument.
 * Geological scales can now select and stack any GTS2020 ranks with
   `geological_rank` (for example `c("stage", "period", "era")`), and pass
   label and rendering options to `palaeoverse::axis_geo()` through

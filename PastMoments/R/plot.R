@@ -39,6 +39,18 @@
     )
 }
 
+.layout_heights_with_fixed_margins <- function(weights, margin_lines) {
+    line_height <- graphics::par("csi") * graphics::par("mex")
+    layout_height <- graphics::par("din")[2L] -
+        sum(graphics::par("omi")[c(1L, 3L)])
+    fixed_height <- margin_lines * line_height
+    available_height <- layout_height - sum(fixed_height)
+    if (!is.finite(available_height) || available_height <= 0) {
+        return(weights)
+    }
+    fixed_height + available_height * weights / sum(weights)
+}
+
 ## Plot the reconstructed empirical mean
 ##
 ## The solid curve is the conditional expectation. Since the empirical mean is
@@ -623,7 +635,7 @@
     if (!"disparity_level" %in% names(d)) {
         stop(
             "The reconstruction has no Brownian-reference probabilities. ",
-            "Recompute it with disparity_level = TRUE.",
+            "Recompute it with quantities including 'disparity_level'.",
             call. = FALSE
         )
     }
@@ -713,13 +725,30 @@
         graphics::layout(matrix(1L))
         graphics::par(oldpar)
     }, add = TRUE)
-    graphics::layout(matrix(c(1, 2), ncol = 1L))
     text_layout <- .axis_text_layout(cex.lab, cex.axis)
     geological_scale <- !is.null(geological_periods)
-    geological_margin <- max(
-        7.2,
-        text_layout$margin + 2 +
-            1.5 * cex.axis * length(attr(geological_periods, "geological_rank"))
+    geological_margin <- .geological_axis_margin(
+        text_layout, cex.axis, geological_periods
+    )
+    if (geological_scale) {
+        outer_margin <- oldpar$oma
+        outer_margin[1L] <- max(outer_margin[1L], geological_margin)
+        graphics::par(oma = outer_margin)
+        layout_heights <- .layout_heights_with_fixed_margins(
+            layout_heights, c(0.8, rep(0, n_moment_panels))
+        )
+        layout_heights <- .layout_heights_with_fixed_margins(
+            layout_heights,
+            c(1, rep(0, length(layout_heights) - 1L))
+        )
+    }
+    layout_heights <- if (geological_scale) {
+        .layout_heights_with_fixed_margins(c(1, 1), c(0.8, 0))
+    } else {
+        c(1, 1)
+    }
+    graphics::layout(
+        matrix(c(1, 2), ncol = 1L), heights = layout_heights
     )
     for (args_name in c("variance_args", "reference_args")) {
         args <- get(args_name)
@@ -738,7 +767,7 @@
 
     graphics::par(
         mar = c(
-            if (geological_scale) geological_margin else text_layout$margin,
+            if (geological_scale) 0 else text_layout$margin,
             text_layout$margin, 0, 0.8
         ),
         mgp = text_layout$mgp
@@ -753,7 +782,7 @@
     }
     invisible(list(
         variance = variance,
-        disparity = reference,
+        disparity_level = reference,
         xlim = variance$xlim,
         geological_scale = geological_scale,
         geological_background_alpha = geological_background_alpha
@@ -775,13 +804,23 @@
         graphics::layout(matrix(1L))
         graphics::par(oldpar)
     }, add = TRUE)
-    graphics::layout(matrix(c(1, 2), ncol = 1L))
     text_layout <- .axis_text_layout(cex.lab, cex.axis)
     geological_scale <- !is.null(geological_periods)
-    geological_margin <- max(
-        7.2,
-        text_layout$margin + 2 +
-            1.5 * cex.axis * length(attr(geological_periods, "geological_rank"))
+    geological_margin <- .geological_axis_margin(
+        text_layout, cex.axis, geological_periods
+    )
+    if (geological_scale) {
+        outer_margin <- oldpar$oma
+        outer_margin[1L] <- max(outer_margin[1L], geological_margin)
+        graphics::par(oma = outer_margin)
+    }
+    layout_heights <- if (geological_scale) {
+        .layout_heights_with_fixed_margins(c(1, 1), c(0.8, 0))
+    } else {
+        c(1, 1)
+    }
+    graphics::layout(
+        matrix(c(1, 2), ncol = 1L), heights = layout_heights
     )
     for (args_name in c("mean_args", "disparity_args")) {
         args <- get(args_name)
@@ -800,7 +839,7 @@
 
     graphics::par(
         mar = c(
-            if (geological_scale) geological_margin else text_layout$margin,
+            if (geological_scale) 0 else text_layout$margin,
             text_layout$margin, 0, 0.8
         ),
         mgp = text_layout$mgp
@@ -817,7 +856,7 @@
     }
     invisible(list(
         mean = mean,
-        disparity = disparity,
+        disparity_level = disparity,
         xlim = mean$xlim,
         geological_scale = geological_scale,
         geological_background_alpha = geological_background_alpha
@@ -889,6 +928,12 @@
     xlim = NULL,
     mean_ylim = NULL,
     variance_ylim = NULL,
+    mean_ylab = "Empirical mean",
+    variance_ylab = "Empirical variance",
+    disparity_level_ylab = "Disparity level",
+    disparity_level_lwd = 2,
+    disparity_level_reference_lwd = 1,
+    disparity_level_reference_lty = 2,
     time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     bands = NULL,
@@ -976,7 +1021,7 @@
         !"disparity_level" %in% names(x)) {
         stop(
             "show_disparity requires a reconstruction computed with ",
-            "disparity_level = TRUE."
+            "quantities including 'disparity_level'."
         )
     }
     layout_heights <- if (show_disparity) {
@@ -984,20 +1029,23 @@
     } else {
         panel_heights
     }
+    text_layout <- .axis_text_layout(cex.lab, cex.axis)
+    geological_scale <- !is.null(geological_periods)
+    geological_margin <- .geological_axis_margin(
+        text_layout, cex.axis, geological_periods
+    )
+    if (geological_scale) {
+        outer_margin <- oldpar$oma
+        outer_margin[1L] <- max(outer_margin[1L], geological_margin)
+        graphics::par(oma = outer_margin)
+    }
     graphics::layout(
         matrix(seq_along(layout_heights), ncol = 1L),
         heights = layout_heights
     )
-    text_layout <- .axis_text_layout(cex.lab, cex.axis)
-    geological_scale <- !is.null(geological_periods)
-    geological_margin <- max(
-        7.2,
-        text_layout$margin + 2 +
-            1.5 * cex.axis * length(attr(geological_periods, "geological_rank"))
-    )
 
     graphics::par(
-        mar = c(0, text_layout$margin, 1.0, 0.8),
+        mar = c(0, text_layout$margin, 1, 0.8),
         mgp = text_layout$mgp
     )
     mean_expectation <- mean_display == "expectation"
@@ -1022,6 +1070,7 @@
             hatched_outline_lwd = hatched_outline_lwd,
             hatched_outline_alpha = hatched_outline_alpha,
             time_start = time_start, xlim = xlim, ylim = mean_ylim,
+            ylab = mean_ylab,
             time_orientation = time_orientation, present_time = present_time,
             draw_x_axis = FALSE, bands = bands, band_color = band_color,
             geological_periods = geological_periods,
@@ -1055,6 +1104,7 @@
             time_start = time_start,
             xlim = xlim,
             ylim = mean_ylim,
+            ylab = mean_ylab,
             time_orientation = time_orientation,
             present_time = present_time,
             draw_x_axis = FALSE,
@@ -1076,7 +1126,7 @@
             if (show_disparity) {
                 0
             } else if (geological_scale) {
-                geological_margin
+                0
             } else {
                 text_layout$margin
             },
@@ -1107,6 +1157,7 @@
         time_start = time_start,
         xlim = xlim,
         ylim = variance_ylim,
+        ylab = variance_ylab,
         time_orientation = time_orientation,
         present_time = present_time,
         draw_x_axis = !show_disparity && !geological_scale,
@@ -1132,13 +1183,17 @@
     if (show_disparity) {
         graphics::par(
             mar = c(
-                if (geological_scale) geological_margin else text_layout$margin,
+                if (geological_scale) 0 else text_layout$margin,
                 text_layout$margin, 0, 0.8
             ),
             mgp = text_layout$mgp
         )
         reference_info <- .plot_disparity_level_panel(
             x, clades = clades, colors = cols,
+            ylab = disparity_level_ylab,
+            curve_lwd = disparity_level_lwd,
+            reference_lwd = disparity_level_reference_lwd,
+            reference_lty = disparity_level_reference_lty,
             time_start = time_start, xlim = xlim,
             time_orientation = time_orientation, present_time = present_time,
             draw_x_axis = !geological_scale,
@@ -1169,7 +1224,7 @@
         geological_background_alpha = geological_background_alpha,
         mean = mean_info,
         variance = variance_info,
-        disparity = reference_info
+        disparity_level = reference_info
     ))
 }
 
@@ -1505,6 +1560,25 @@
     invisible(NULL)
 }
 
+.geological_strip_height <- function(periods, cex.axis, cex.lab) {
+    axis_args <- attr(periods, "axis_args", exact = TRUE)
+    label_sizes <- unlist(
+        axis_args$lab_size, recursive = TRUE, use.names = FALSE
+    )
+    label_sizes <- label_sizes[
+        is.numeric(label_sizes) & is.finite(label_sizes) & label_sizes > 0
+    ]
+    largest_cex <- max(c(cex.axis, cex.lab, label_sizes), na.rm = TRUE)
+
+    # axis_geo() expects a fraction of the current plot height. Convert a
+    # font-based physical height to that fraction so the strip remains the
+    # same size when the device or panel layout changes.
+    strip_inches <- 2 * graphics::strheight(
+        "Mg", units = "inches", cex = largest_cex
+    )
+    strip_inches / graphics::par("pin")[2L]
+}
+
 
 .draw_geological_time_axis <- function(xlim, present_time, periods,
                                        cex.axis = 1, cex.lab = 1.35) {
@@ -1519,14 +1593,12 @@
     tick_labels <- format(round(tick_at, 4L), trim = TRUE)
     text_layout <- .axis_text_layout(cex.lab, cex.axis)
     usr <- graphics::par("usr")
-    # Give enlarged geological labels a proportionally taller strip; otherwise
-    # axis_geo(autofit = TRUE) silently shrinks them back to fit the fixed box.
     n_scales <- if (is.list(periods) && !is.data.frame(periods)) {
         length(periods)
     } else {
         1L
     }
-    strip_height <- 0.065 * max(1, cex.axis)
+    strip_height <- .geological_strip_height(periods, cex.axis, cex.lab)
     strip_bottom <- usr[3L] - n_scales * strip_height * diff(usr[3:4])
     plot_periods <- if (n_scales == 1L) list(periods) else periods
     plot_periods <- lapply(plot_periods, function(intervals) {
@@ -1630,6 +1702,8 @@
 ##   moment panel.
 ## @param legend_pos Clade legend position, or `FALSE`.
 ## @param cex.lab,cex.axis,cex.legend Text scaling parameters.
+## @param tree_cex.lab,tree_cex.axis Text scaling parameters for the terminal
+##   trait axis.
 ## @param tree_fraction Optional fraction of figure height assigned to the tree.
 ## @param tree_height,moment_height Relative heights when `tree_fraction` is
 ##   `NULL`.
@@ -1680,6 +1754,12 @@
     xlim = NULL,
     mean_ylim = NULL,
     variance_ylim = NULL,
+    mean_ylab = "Empirical mean",
+    variance_ylab = "Empirical variance",
+    disparity_level_ylab = "Disparity level",
+    disparity_level_lwd = 2,
+    disparity_level_reference_lwd = 1,
+    disparity_level_reference_lty = 2,
     time_orientation = c("from_root", "before_present"),
     present_time = NULL,
     bands = NULL,
@@ -1697,7 +1777,9 @@
     cex.lab = 1.35,
     cex.axis = 1.0,
     cex.legend = 1.0,
-    show_disparity = "disparity" %in% panels,
+    tree_cex.lab = cex.lab,
+    tree_cex.axis = cex.axis,
+    show_disparity = "disparity_level" %in% panels,
     tree_fraction = NULL,
     tree_height = 1.2,
     moment_height = 1.1,
@@ -1722,11 +1804,11 @@
 
     panels <- unique(as.character(panels))
     if (length(panels) == 0L || anyNA(panels) ||
-        any(!panels %in% c("tree", "mean", "variance", "disparity")) ||
+        any(!panels %in% c("tree", "mean", "variance", "disparity_level")) ||
         !"tree" %in% panels) {
         stop(
             "Tree layouts require panels containing 'tree' and optionally ",
-            "'mean', 'variance', or 'disparity'."
+            "'mean', 'variance', or 'disparity_level'."
         )
     }
 
@@ -1824,11 +1906,11 @@
         )
     }
     plot_variance <- has_variance
-    has_reference <- "disparity" %in% panels
+    has_reference <- "disparity_level" %in% panels
     if (has_reference && !"disparity_level" %in% names(x)) {
         stop(
-            "The requested disparity panel requires a reconstruction ",
-            "computed with disparity_level = TRUE."
+            "The requested disparity_level panel requires a reconstruction ",
+            "computed with quantities including 'disparity_level'."
         )
     }
     if ("mean" %in% panels && !has_mean) {
@@ -1929,6 +2011,24 @@
         graphics::par(oldpar)
     }, add = TRUE)
 
+    moment_text_layout <- .axis_text_layout(cex.lab, cex.axis)
+    trait_text_layout <- .axis_text_layout(tree_cex.lab, tree_cex.axis)
+    trait_label_margin <- if (!isTRUE(trait_axis)) {
+        0
+    } else if (is.null(trait_axis_label)) {
+        trait_text_layout$mgp[2L] + 0.85 * tree_cex.axis
+    } else {
+        trait_text_layout$margin
+    }
+    tree_bottom_margin <- if (n_moment_panels > 0L) 0 else trait_label_margin
+    if (geological_scale && n_moment_panels > 0L) {
+        geological_margin <- .geological_axis_margin(
+            moment_text_layout, cex.axis, geological_periods
+        )
+        outer_margin <- oldpar$oma
+        outer_margin[1L] <- max(outer_margin[1L], geological_margin)
+        graphics::par(oma = outer_margin)
+    }
     graphics::layout(
         layout_matrix,
         widths = c(5, 1),
@@ -1936,23 +2036,14 @@
     )
 
     ## --- Tree panel -------------------------------------------------------
-    text_layout <- .axis_text_layout(cex.lab, cex.axis)
-    trait_label_margin <- if (!isTRUE(trait_axis)) {
-        0
-    } else if (is.null(trait_axis_label)) {
-        text_layout$mgp[2L] + 0.85 * cex.axis
-    } else {
-        text_layout$margin
-    }
-    tree_bottom_margin <- if (n_moment_panels > 0L) 0 else trait_label_margin
     graphics::par(
         # Both panels in this layout row must use the same bottom margin to
         # preserve the vertical alignment of tips and terminal trait bars.
         mar = c(
-            tree_bottom_margin, max(left_margin, text_layout$margin),
+            tree_bottom_margin, max(left_margin, moment_text_layout$margin),
             0.8, right_margin
         ),
-        mgp = text_layout$mgp, xaxs = "i", yaxs = "i"
+        mgp = moment_text_layout$mgp, xaxs = "i", yaxs = "i"
     )
 
     ape::plot.phylo(
@@ -1985,7 +2076,7 @@
     ## --- Terminal trait bars ---------------------------------------------
     graphics::par(
         mar = c(tree_bottom_margin, 0.2, 0.8, 1.0),
-        mgp = text_layout$mgp, xaxs = "i", yaxs = "i"
+        mgp = trait_text_layout$mgp, xaxs = "i", yaxs = "i"
     )
 
     trait_ordered <- trait[cw$tip.label]
@@ -2022,7 +2113,7 @@
         # trait axis inside the plot.
         annotation_xpd <- if (n_moment_panels > 0L) NA else FALSE
         graphics::axis(
-            1, cex.axis = cex.axis, mgp = text_layout$mgp,
+            1, cex.axis = tree_cex.axis, mgp = trait_text_layout$mgp,
             xpd = annotation_xpd
         )
         if (!is.null(trait_axis_label)) {
@@ -2030,8 +2121,8 @@
             # variance panels. This avoids a device-dependent size difference
             # between mtext(cex = ...) and title(cex.lab = ...).
             graphics::title(
-                xlab = trait_axis_label, line = text_layout$mgp[1L],
-                cex.lab = cex.lab, adj = 1, xpd = annotation_xpd
+                xlab = trait_axis_label, line = trait_text_layout$mgp[1L],
+                cex.lab = tree_cex.lab, adj = 1, xpd = annotation_xpd
             )
         }
     }
@@ -2049,15 +2140,13 @@
         graphics::par(
             mar = c(
                 if (is_last && geological_scale) {
-                    .geological_axis_margin(
-                        text_layout, cex.axis, geological_periods
-                    )
+                    0
                 } else if (is_last) {
-                    text_layout$margin
+                    moment_text_layout$margin
                 } else 0,
-                max(left_margin, text_layout$margin), 0., right_margin
+                max(left_margin, moment_text_layout$margin), 0, right_margin
             ),
-            mgp = text_layout$mgp
+            mgp = moment_text_layout$mgp
         )
 
         if (mean_envelope == "expected_sd") {
@@ -2084,6 +2173,7 @@
                 time_start = time_start,
                 xlim = xlim,
                 ylim = mean_ylim,
+                ylab = mean_ylab,
                 time_orientation = time_orientation,
                 present_time = present_time,
                 draw_x_axis = is_last && !geological_scale,
@@ -2123,6 +2213,7 @@
                 time_start = time_start,
                 xlim = xlim,
                 ylim = mean_ylim,
+                ylab = mean_ylab,
                 time_orientation = time_orientation,
                 present_time = present_time,
                 draw_x_axis = is_last && !geological_scale,
@@ -2152,15 +2243,13 @@
         graphics::par(
             mar = c(
                 if (is_last && geological_scale) {
-                    .geological_axis_margin(
-                        text_layout, cex.axis, geological_periods
-                    )
+                    0
                 } else if (is_last) {
-                    text_layout$margin
+                    moment_text_layout$margin
                 } else 0,
-                max(left_margin, text_layout$margin), 0., right_margin
+                max(left_margin, moment_text_layout$margin), 0, right_margin
             ),
-            mgp = text_layout$mgp
+            mgp = moment_text_layout$mgp
         )
 
         variance_info <- .plot_empirical_variance_panel(
@@ -2186,6 +2275,7 @@
             time_start = time_start,
             xlim = xlim,
             ylim = variance_ylim,
+            ylab = variance_ylab,
             time_orientation = time_orientation,
             present_time = present_time,
             draw_x_axis = is_last && !geological_scale,
@@ -2215,18 +2305,20 @@
         graphics::par(
             mar = c(
                 if (is_last && geological_scale) {
-                    .geological_axis_margin(
-                        text_layout, cex.axis, geological_periods
-                    )
+                    0
                 } else if (is_last) {
-                    text_layout$margin
+                    moment_text_layout$margin
                 } else 0,
-                max(left_margin, text_layout$margin), 0, right_margin
+                max(left_margin, moment_text_layout$margin), 0, right_margin
             ),
-            mgp = text_layout$mgp
+            mgp = moment_text_layout$mgp
         )
         reference_info <- .plot_disparity_level_panel(
             x,
+            ylab = disparity_level_ylab,
+            curve_lwd = disparity_level_lwd,
+            reference_lwd = disparity_level_reference_lwd,
+            reference_lty = disparity_level_reference_lty,
             clades = clade_names,
             colors = cols,
             time_start = time_start,
@@ -2261,6 +2353,8 @@
         xlim = xlim,
         tree_ylim = tree_ylim,
         trait_axis_label = trait_axis_label,
+        moment_text_layout = moment_text_layout,
+        trait_text_layout = trait_text_layout,
         clade_legend_pos = clade_legend_pos,
         layout_heights = layout_heights,
         tree_fraction = if (n_moment_panels == 0L) {
@@ -2278,7 +2372,7 @@
         halo_alpha = c(mean = mean_halo_alpha, variance = variance_halo_alpha),
         mean = mean_info,
         variance = variance_info,
-        disparity = reference_info
+        disparity_level = reference_info
     ))
 }
 
@@ -2298,8 +2392,8 @@
 #'
 #' @param x An object of class `empirical_moment_reconstruction`.
 #' @param panels Character vector selecting `"tree"`, `"mean"`, `"variance"`,
-#'   and/or `"disparity"`. Defaults to the available tree and moment panels;
-#'   the optional disparity panel must be requested explicitly. Panels are
+#'   and/or `"disparity_level"`. Defaults to the available tree and moment panels;
+#'   the optional disparity-level panel must be requested explicitly. Panels are
 #'   drawn in canonical order.
 #' @param colors,palette Clade colours or an HCL palette name. `colors` may be
 #'   a vector named by clade; unspecified colours are taken from `palette`,
@@ -2321,7 +2415,7 @@
 #'   median, both (default), or neither.
 #' @param common_style Named list of graphical settings inherited by both
 #'   moment panels. Every supported name and its default are listed in Details.
-#' @param mean_style,variance_style,tree_style Named lists of panel-specific
+#' @param mean_style,variance_style,disparity_level_style,tree_style Named lists of panel-specific
 #'   graphical settings. Every supported name and its default are listed in
 #'   Details. Unknown names cause an error.
 #' @param time_start,xlim Displayed time range. `time_start` is a nonnegative
@@ -2365,10 +2459,10 @@
 #' ## General options
 #'
 #' - `panels = NULL`: panels to display, chosen from `"tree"`, `"mean"`,
-#'   `"variance"`, and `"disparity"`. `NULL` selects every available tree and
-#'   moment panel, but not the optional disparity panel. Irrespective of the
+#'   `"variance"`, and `"disparity_level"`. `NULL` selects every available tree and
+#'   moment panel, but not the optional disparity-level panel. Irrespective of the
 #'   supplied order, panels are drawn in canonical
-#'   tree--mean--variance--disparity order.
+#'   tree--mean--variance--disparity_level order.
 #' - `colors = NULL`: clade colours. A named vector matches colours to clade
 #'   names; missing or unnamed colours are completed from `palette`.
 #' - `palette = "Dark 3"`: HCL palette used to generate missing clade colours.
@@ -2376,7 +2470,8 @@
 #'   accepted by [graphics::legend()]; `FALSE` or `NULL` suppresses it.
 #' - `common_style = list()`: styles shared by the mean and variance panels.
 #'   Its complete set of names is listed under `common_style` below.
-#' - `mean_style = list()`, `variance_style = list()`, `tree_style = list()`:
+#' - `mean_style = list()`, `variance_style = list()`,
+#'   `disparity_level_style = list()`, `tree_style = list()`:
 #'   styles local to one panel. Their complete sets of names are listed below.
 #' - `...`: additional arguments for [graphics::plot.default()] in the moment
 #'   panels, for example `main`, `sub`, `las`, or `bty`. These arguments do not
@@ -2442,11 +2537,11 @@
 #'   `c(0.025, 0.975)`; `NULL` selects the outermost available interval.
 #' - `variance_style = list()`: panel styles listed under `variance_style`
 #'   below.
-#' - `panels = "disparity"`: display
+#' - `panels = "disparity_level"`: display
 #'   `P(reconstructed variance > Brownian variance)` on `[0, 1]`, with a
 #'   horizontal reference at `0.5`. This is a descriptive probability, not a
 #'   p-value, and requires a reconstruction computed with
-#'   `disparity_level = TRUE`.
+#'   `quantities` including `"disparity_level"`.
 #'
 #' A requested median or quantile envelope is silently omitted when the
 #' reconstruction does not contain the required quantiles. Halo options affect
@@ -2474,6 +2569,7 @@
 #'
 #' ## `mean_style`
 #'
+#' - `ylab = "Empirical mean"`: vertical-axis label.
 #' - `ylim = NULL`: fixed two-element y range; `NULL` computes it from data.
 #' - `expectation_lwd = 2`: expected-mean curve width.
 #' - `envelope_lwd = 0.8`, `envelope_lty = 3`: boundary style for an
@@ -2483,9 +2579,17 @@
 #'
 #' ## `variance_style`
 #'
+#' - `ylab = "Empirical variance"`: vertical-axis label.
 #' - `ylim = NULL`: fixed two-element y range; `NULL` computes it from data.
 #' - `expectation_lwd = 2`: expected-variance curve width.
 #' - `median_lwd = 1.3`, `median_lty = 2`: median-curve width and line type.
+#'
+#' ## `disparity_level_style`
+#'
+#' - `ylab = "Disparity level"`: vertical-axis label.
+#' - `curve_lwd = 2`: width of the probability curves.
+#' - `reference_lwd = 1`, `reference_lty = 2`: width and line type of the
+#'   horizontal reference at `0.5`.
 #'
 #' ## `tree_style`
 #'
@@ -2495,6 +2599,9 @@
 #'   bars.
 #' - `trait_axis = TRUE`: show the terminal-trait axis.
 #' - `trait_axis_label = "Trait value"`: its label; `NULL` suppresses the label.
+#' - `cex.lab`, `cex.axis`: text scaling for the terminal-trait axis title and
+#'   tick labels, respectively. By default, each inherits the corresponding
+#'   value from `common_style`.
 #' - `tree_fraction = NULL`: fraction of total figure height assigned to the
 #'   tree. When specified it must lie strictly between 0 and 1; the moment
 #'   panels divide the remainder equally.
@@ -2542,7 +2649,7 @@
 #' )
 #'
 #' # Display the optional Brownian probability-of-superiority curve.
-#' plot(reconstruction_with_reference, panels = c("variance", "disparity"))
+#' plot(reconstruction_with_reference, panels = c("variance", "disparity_level"))
 #' }
 #' @rdname plot.empirical_moment_reconstruction
 #' @export
@@ -2562,6 +2669,7 @@ plot.empirical_moment_reconstruction <- function(
     common_style = list(),
     mean_style = list(),
     variance_style = list(),
+    disparity_level_style = list(),
     tree_style = list(),
     time_start = NULL,
     xlim = NULL,
@@ -2633,27 +2741,27 @@ plot.empirical_moment_reconstruction <- function(
     }
     panels <- unique(as.character(panels))
     if (length(panels) == 0L || anyNA(panels) ||
-        any(!panels %in% c("tree", "mean", "variance", "disparity"))) {
+        any(!panels %in% c("tree", "mean", "variance", "disparity_level"))) {
         stop(
             "panels must select at least one of 'tree', 'mean', 'variance', ",
-            "or 'disparity'."
+            "or 'disparity_level'."
         )
     }
     unavailable <- setdiff(panels, c(
         available,
-        if ("disparity_level" %in% names(x)) "disparity"
+        if ("disparity_level" %in% names(x)) "disparity_level"
     ))
     if (length(unavailable) > 0L) {
-        if ("disparity" %in% unavailable) {
+        if ("disparity_level" %in% unavailable) {
             stop(
-                "The requested disparity panel requires a reconstruction ",
-                "computed with disparity_level = TRUE."
+                "The requested disparity_level panel requires a reconstruction ",
+                "computed with quantities including 'disparity_level'."
             )
         }
         stop("Requested panel is unavailable: ", paste(unavailable, collapse = ", "))
     }
-    panels <- intersect(c("tree", "mean", "variance", "disparity"), panels)
-    show_disparity <- "disparity" %in% panels
+    panels <- intersect(c("tree", "mean", "variance", "disparity_level"), panels)
+    show_disparity <- "disparity_level" %in% panels
     if (geological_scale && time_orientation != "before_present") {
         stop("geological_scale requires time_orientation = 'before_present'.")
     }
@@ -2691,7 +2799,9 @@ plot.empirical_moment_reconstruction <- function(
 
     style_lists <- list(
         common_style = common_style, mean_style = mean_style,
-        variance_style = variance_style, tree_style = tree_style
+        variance_style = variance_style,
+        disparity_level_style = disparity_level_style,
+        tree_style = tree_style
     )
     for (nm in names(style_lists)) {
         value <- style_lists[[nm]]
@@ -2706,18 +2816,26 @@ plot.empirical_moment_reconstruction <- function(
         "hatched_outline_lwd", "hatched_outline_alpha", "expectation_lwd",
         "cex.lab", "cex.axis", "cex.legend"
     )
-    mean_allowed <- c("halo_style", "halo_alpha", "ylim", "expectation_lwd",
+    mean_allowed <- c("halo_style", "halo_alpha", "ylim", "ylab", "expectation_lwd",
                       "envelope_lwd", "envelope_lty", "ylim_expand")
-    variance_allowed <- c("halo_style", "halo_alpha", "ylim",
+    variance_allowed <- c("halo_style", "halo_alpha", "ylim", "ylab",
                           "expectation_lwd", "median_lwd", "median_lty")
+    disparity_level_allowed <- c(
+        "ylab", "curve_lwd", "reference_lwd", "reference_lty"
+    )
     tree_allowed <- c(
         "tree_lwd", "trait_lwd", "trait_axis", "trait_axis_label",
+        "cex.lab", "cex.axis",
         "tree_fraction", "tree_height", "moment_height", "left_margin",
         "right_margin", "include_stem", "other_edge_color", "other_tip_color",
         "overlap_color", "overlap_policy"
     )
-    allowed <- list(common_style = common_allowed, mean_style = mean_allowed,
-                    variance_style = variance_allowed, tree_style = tree_allowed)
+    allowed <- list(
+        common_style = common_allowed, mean_style = mean_allowed,
+        variance_style = variance_allowed,
+        disparity_level_style = disparity_level_allowed,
+        tree_style = tree_allowed
+    )
     for (nm in names(style_lists)) {
         unknown <- setdiff(names(style_lists[[nm]]), allowed[[nm]])
         if (length(unknown) > 0L) {
@@ -2734,17 +2852,26 @@ plot.empirical_moment_reconstruction <- function(
     )
     common <- utils::modifyList(common_defaults, common_style)
     mean <- utils::modifyList(
-        c(common, list(ylim = NULL, envelope_lwd = 0.8,
+        c(common, list(ylim = NULL, ylab = "Empirical mean", envelope_lwd = 0.8,
                        envelope_lty = 3, ylim_expand = 0.06)),
         mean_style
     )
     variance <- utils::modifyList(
-        c(common, list(ylim = NULL, median_lwd = 1.3, median_lty = 2)),
+        c(common, list(ylim = NULL, ylab = "Empirical variance",
+                       median_lwd = 1.3, median_lty = 2)),
         variance_style
+    )
+    disparity_level <- utils::modifyList(
+        list(
+            ylab = "Disparity level", curve_lwd = 2,
+            reference_lwd = 1, reference_lty = 2
+        ),
+        disparity_level_style
     )
     tree_defaults <- list(
         tree_lwd = 1, trait_lwd = 1, trait_axis = TRUE,
-        trait_axis_label = "Trait value", tree_fraction = NULL,
+        trait_axis_label = "Trait value", cex.lab = common$cex.lab,
+        cex.axis = common$cex.axis, tree_fraction = NULL,
         tree_height = 1.2, moment_height = 1.1, left_margin = 4.2,
         right_margin = 0.6, include_stem = FALSE,
         other_edge_color = "grey80", other_tip_color = "grey50",
@@ -2788,6 +2915,11 @@ plot.empirical_moment_reconstruction <- function(
             variance_median_lwd = variance$median_lwd,
             variance_median_lty = variance$median_lty,
             mean_ylim = mean$ylim, variance_ylim = variance$ylim,
+            mean_ylab = mean$ylab, variance_ylab = variance$ylab,
+            disparity_level_ylab = disparity_level$ylab,
+            disparity_level_lwd = disparity_level$curve_lwd,
+            disparity_level_reference_lwd = disparity_level$reference_lwd,
+            disparity_level_reference_lty = disparity_level$reference_lty,
             tree_lwd = tree_options$tree_lwd,
             trait_lwd = tree_options$trait_lwd,
             trait_axis = tree_options$trait_axis,
@@ -2808,6 +2940,8 @@ plot.empirical_moment_reconstruction <- function(
             overlap_policy = tree_options$overlap_policy
         ), dots)
         args$clades <- clade_definitions
+        args$tree_cex.lab <- tree_options$cex.lab
+        args$tree_cex.axis <- tree_options$cex.axis
         return(do.call(.plot_reconstruction_with_tree, args))
     }
 
@@ -2830,6 +2964,11 @@ plot.empirical_moment_reconstruction <- function(
             variance_median_lwd = variance$median_lwd,
             variance_median_lty = variance$median_lty,
             mean_ylim = mean$ylim, variance_ylim = variance$ylim,
+            mean_ylab = mean$ylab, variance_ylab = variance$ylab,
+            disparity_level_ylab = disparity_level$ylab,
+            disparity_level_lwd = disparity_level$curve_lwd,
+            disparity_level_reference_lwd = disparity_level$reference_lwd,
+            disparity_level_reference_lty = disparity_level$reference_lty,
             show_disparity = show_disparity,
             geological_periods = geological_periods,
             geological_present_time = present_time,
@@ -2838,7 +2977,7 @@ plot.empirical_moment_reconstruction <- function(
         return(do.call(.plot_empirical_moment_panels, args))
     }
 
-    if (setequal(panels, c("variance", "disparity"))) {
+    if (setequal(panels, c("variance", "disparity_level"))) {
         variance_args <- c(base_args, list(
             interval = variance_envelope_style,
             interval_probs = variance_envelope_probs,
@@ -2849,12 +2988,17 @@ plot.empirical_moment_reconstruction <- function(
             show_median = variance_display %in% c("both", "median"),
             summary_legend = variance_display != "none",
             ylim = variance$ylim,
+            ylab = variance$ylab,
             expectation_lwd = variance$expectation_lwd,
             median_lwd = variance$median_lwd,
             median_lty = variance$median_lty
         ), dots)
         reference_args <- list(
             x = x, clades = clades, colors = colors, palette = palette,
+            ylab = disparity_level$ylab,
+            curve_lwd = disparity_level$curve_lwd,
+            reference_lwd = disparity_level$reference_lwd,
+            reference_lty = disparity_level$reference_lty,
             time_start = time_start, xlim = xlim,
             time_orientation = time_orientation, present_time = present_time,
             bands = bands, n_bands = n_bands, band_color = band_color,
@@ -2874,7 +3018,7 @@ plot.empirical_moment_reconstruction <- function(
         ))
     }
 
-    if (setequal(panels, c("mean", "disparity"))) {
+    if (setequal(panels, c("mean", "disparity_level"))) {
         mean_args <- c(base_args, list(
             interval = if (mean_envelope == "conditional_quantiles") {
                 mean_envelope_style
@@ -2885,6 +3029,7 @@ plot.empirical_moment_reconstruction <- function(
             interval_alpha = mean$halo_alpha,
             halo_style = mean$halo_style,
             ylim = mean$ylim,
+            ylab = mean$ylab,
             show_expectation = mean_display == "expectation",
             expectation_lwd = mean$expectation_lwd
         ), dots)
@@ -2904,6 +3049,10 @@ plot.empirical_moment_reconstruction <- function(
         }
         disparity_args <- list(
             x = x, clades = clades, colors = colors, palette = palette,
+            ylab = disparity_level$ylab,
+            curve_lwd = disparity_level$curve_lwd,
+            reference_lwd = disparity_level$reference_lwd,
+            reference_lty = disparity_level$reference_lty,
             time_start = time_start, xlim = xlim,
             time_orientation = time_orientation, present_time = present_time,
             bands = bands, n_bands = n_bands, band_color = band_color,
@@ -2957,9 +3106,13 @@ plot.empirical_moment_reconstruction <- function(
         invisible(info)
     }
 
-    if (identical(panels, "disparity")) {
+    if (identical(panels, "disparity_level")) {
         args <- c(list(
             x = x, clades = clades, colors = colors, palette = palette,
+            ylab = disparity_level$ylab,
+            curve_lwd = disparity_level$curve_lwd,
+            reference_lwd = disparity_level$reference_lwd,
+            reference_lty = disparity_level$reference_lty,
             time_start = time_start, xlim = xlim,
             time_orientation = time_orientation, present_time = present_time,
             bands = bands, n_bands = n_bands, band_color = band_color,
@@ -2985,6 +3138,7 @@ plot.empirical_moment_reconstruction <- function(
             },
             interval_probs = mean_envelope_probs, interval_alpha = mean$halo_alpha,
             halo_style = mean$halo_style, ylim = mean$ylim,
+            ylab = mean$ylab,
             show_expectation = mean_display == "expectation",
             expectation_lwd = mean$expectation_lwd,
             draw_x_axis = !geological_scale,
@@ -3016,6 +3170,7 @@ plot.empirical_moment_reconstruction <- function(
         show_expectation = variance_display %in% c("both", "expectation"),
         show_median = variance_display %in% c("both", "median"),
         summary_legend = variance_display != "none", ylim = variance$ylim,
+        ylab = variance$ylab,
         expectation_lwd = variance$expectation_lwd,
         median_lwd = variance$median_lwd, median_lty = variance$median_lty,
         draw_x_axis = !geological_scale,

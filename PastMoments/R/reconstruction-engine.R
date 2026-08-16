@@ -62,7 +62,8 @@
     if (disparity_level &&
         !requireNamespace("CompQuadForm", quietly = TRUE)) {
         stop(
-            "Package 'CompQuadForm' is required when disparity_level = TRUE.",
+            "Package 'CompQuadForm' is required when quantities includes ",
+            "'disparity_level'.",
             call. = FALSE
         )
     }
@@ -300,7 +301,11 @@
     result$mean_probs <- mean_probs
     result$variance_probs <- variance_probs
     result$quantile_method <- quantile_method
-    result$disparity_level <- disparity_level
+    result$quantities <- c(
+        if (compute_mean) "mean",
+        if (compute_variance) "variance",
+        if (disparity_level) "disparity_level"
+    )
     result$tree <- tree
     result$trait <- setup$trait
     result
@@ -324,7 +329,7 @@
                 mean_probs = engine$mean_probs,
                 variance_probs = engine$variance_probs,
                 quantile_method = engine$quantile_method,
-                disparity_level = engine$disparity_level
+                quantities = engine$quantities
             )
         ),
         class = "empirical_moment_reconstruction"

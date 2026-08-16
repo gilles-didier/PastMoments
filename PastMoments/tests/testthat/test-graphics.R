@@ -73,6 +73,27 @@ test_that("geological margin accounts for every stacked scale", {
     expect_gt(two_margin, text_layout$margin)
 })
 
+test_that("geological strip height follows typography, not device height", {
+    periods <- data.frame(min_ma = 0, max_ma = 1)
+    attr(periods, "axis_args") <- list(lab_size = 1.6)
+    physical_heights <- numeric(2L)
+
+    for (i in seq_along(physical_heights)) {
+        filename <- tempfile(fileext = ".pdf")
+        grDevices::pdf(filename, width = 7, height = c(6, 11)[i])
+        graphics::plot.new()
+        graphics::plot.window(xlim = c(0, 1), ylim = c(0, 1))
+        fraction <- PastMoments:::.geological_strip_height(
+            periods, cex.axis = 1, cex.lab = 1.35
+        )
+        physical_heights[i] <- fraction * graphics::par("pin")[2L]
+        grDevices::dev.off()
+        unlink(filename)
+    }
+
+    expect_equal(physical_heights[1L], physical_heights[2L])
+    expect_gt(physical_heights[1L], 0)
+})
 
 test_that("common halo options apply to both moment panels", {
     tree <- example_tree()
@@ -147,6 +168,38 @@ test_that("trait axis label is validated", {
     )
 })
 
+test_that("tree axis typography can override common typography", {
+    result <- reconstruct_empirical_moments(
+        example_tree(),
+        example_trait(),
+        times = seq(0.25, 2, length.out = 8),
+        sigma2 = 1,
+        variance_probs = NULL
+    )
+    filename <- tempfile(fileext = ".pdf")
+    grDevices::pdf(filename, width = 9, height = 9)
+    on.exit({
+        grDevices::dev.off()
+        unlink(filename)
+    }, add = TRUE)
+
+    info <- plot(
+        result,
+        variance_envelope_style = "none",
+        common_style = list(cex.lab = 1.2, cex.axis = 0.9),
+        tree_style = list(cex.lab = 2.1, cex.axis = 1.7)
+    )
+
+    expect_equal(
+        info$moment_text_layout,
+        PastMoments:::.axis_text_layout(1.2, 0.9)
+    )
+    expect_equal(
+        info$trait_text_layout,
+        PastMoments:::.axis_text_layout(2.1, 1.7)
+    )
+})
+
 test_that("axis typography enlarges spacing and works in every layout", {
     normal <- PastMoments:::.axis_text_layout(1.35, 1)
     large <- PastMoments:::.axis_text_layout(2.5, 2)
@@ -189,11 +242,11 @@ test_that("disparity is an explicit optional panel", {
         example_tree(), example_trait(),
         times = seq(0.25, 2, length.out = 8),
         sigma2 = 1, variance_probs = NULL,
-        disparity_level = TRUE
+        quantities = c("mean", "variance", "disparity_level")
     )
-    without_reference <- reconstruct_empirical_variance(
+    without_reference <- reconstruct_empirical_moments(
         example_tree(), example_trait(), times = c(0.5, 1.5),
-        sigma2 = 1, disparity_level = FALSE
+        sigma2 = 1, quantities = "variance"
     )
     filename <- tempfile(fileext = ".pdf")
     grDevices::pdf(filename, width = 9, height = 11)
@@ -203,42 +256,42 @@ test_that("disparity is an explicit optional panel", {
     }, add = TRUE)
 
     default <- plot(result, variance_envelope_style = "none")
-    expect_null(default$disparity)
+    expect_null(default$disparity_level)
     expect_equal(default$layout_heights, c(1.2, 1.1, 1.1))
 
     tree_panels <- plot(
-        result, panels = c("tree", "mean", "variance", "disparity"),
+        result, panels = c("tree", "mean", "variance", "disparity_level"),
         variance_envelope_style = "none"
     )
     expect_equal(tree_panels$layout_heights, c(1.2, 1.1, 1.1, 1.1))
-    expect_equal(tree_panels$disparity$ylim, c(-0.05, 1.05))
+    expect_equal(tree_panels$disparity_level$ylim, c(-0.05, 1.05))
 
     variance_panels <- plot(
-        result, panels = c("variance", "disparity"),
+        result, panels = c("variance", "disparity_level"),
         variance_envelope_style = "none"
     )
-    expect_equal(variance_panels$disparity$ylim, c(-0.05, 1.05))
+    expect_equal(variance_panels$disparity_level$ylim, c(-0.05, 1.05))
 
     moment_panels <- plot(
-        result, panels = c("mean", "variance", "disparity"),
+        result, panels = c("mean", "variance", "disparity_level"),
         variance_envelope_style = "none"
     )
-    expect_equal(moment_panels$disparity$ylim, c(-0.05, 1.05))
+    expect_equal(moment_panels$disparity_level$ylim, c(-0.05, 1.05))
 
     expect_error(
-        plot(without_reference, panels = "disparity"),
-        "disparity_level = TRUE"
+        plot(without_reference, panels = "disparity_level"),
+        "quantities including 'disparity_level'"
     )
     disparity <- plot(
         result,
-        panels = "disparity",
+        panels = "disparity_level",
         xlab = "Time before present (Ma)"
     )
     expect_equal(disparity$ylim, c(-0.05, 1.05))
     expect_equal(disparity$colors, c(all = "black"))
 
-    mean_disparity <- plot(result, panels = c("mean", "disparity"))
-    expect_equal(mean_disparity$disparity$ylim, c(-0.05, 1.05))
+    mean_disparity <- plot(result, panels = c("mean", "disparity_level"))
+    expect_equal(mean_disparity$disparity_level$ylim, c(-0.05, 1.05))
 })
 
 test_that("the first non-tree panel carries the clade legend", {
@@ -248,7 +301,7 @@ test_that("the first non-tree panel carries the clade legend", {
         clades = list(left = c("a", "b"), right = c("c", "d")),
         sigma2 = 1,
         variance_probs = NULL,
-        disparity_level = TRUE
+        quantities = c("mean", "variance", "disparity_level")
     )
     filename <- tempfile(fileext = ".pdf")
     grDevices::pdf(filename, width = 9, height = 11)
@@ -266,18 +319,18 @@ test_that("the first non-tree panel carries the clade legend", {
 
     disparity_first <- plot(
         result,
-        panels = c("tree", "disparity")
+        panels = c("tree", "disparity_level")
     )
-    expect_identical(disparity_first$disparity$legend_pos, "topright")
+    expect_identical(disparity_first$disparity_level$legend_pos, "topright")
 
     mean_first <- plot(
         result,
-        panels = c("tree", "mean", "variance", "disparity"),
+        panels = c("tree", "mean", "variance", "disparity_level"),
         variance_envelope_style = "none"
     )
     expect_identical(mean_first$mean$legend_pos, "topright")
     expect_false(mean_first$variance$legend_pos)
-    expect_false(mean_first$disparity$legend_pos)
+    expect_false(mean_first$disparity_level$legend_pos)
 })
 
 
@@ -438,6 +491,21 @@ test_that("panel selection and the reduced public API are enforced", {
         plot(result, mean_style = list(unknown = 1)),
         "Unknown mean_style"
     )
+    expect_error(
+        plot(result, disparity_level_style = list(unknown = 1)),
+        "Unknown disparity_level_style"
+    )
+
+    expect_silent(plot(
+        result,
+        panels = c("tree", "mean", "variance", "disparity_level"),
+        mean_style = list(ylab = "Custom mean"),
+        variance_style = list(ylab = "Custom variance"),
+        disparity_level_style = list(
+            ylab = "Custom disparity", curve_lwd = 3,
+            reference_lwd = 2, reference_lty = 3
+        )
+    ))
 })
 
 
@@ -518,10 +586,10 @@ test_that("geological scale validates its plotting context", {
             example_tree(), example_trait(),
             times = seq(0.25, 2, length.out = 8),
             sigma2 = 1, variance_probs = NULL,
-            disparity_level = TRUE
+            quantities = c("mean", "variance", "disparity_level")
         )
         disparity_info <- plot(
-            disparity_result, panels = "disparity",
+            disparity_result, panels = "disparity_level",
             time_orientation = "before_present", geological_scale = TRUE
         )
         expect_true(disparity_info$geological_scale)

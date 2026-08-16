@@ -22,13 +22,13 @@ Encoding: UTF-8
 Depends: R (>= 4.1.0)
 Imports:
     ape,
+    CompQuadForm,
     graphics,
     grDevices,
     parallel,
     stats,
     utils
 Suggests:
-    CompQuadForm,
     palaeoverse,
     Qapprox,
     testthat (>= 3.0.0)

@@ -14,3 +14,7 @@ variances, optional quantiles of Gaussian quadratic forms, and graphical
 summaries. Time is measured from the original root of the supplied tree.
 }
 \author{Gilles Didier}
+\references{
+Didier, G. (draft). \emph{Phylogenetic reconstruction of trait summary
+statistics and disparity dynamics}.
+}

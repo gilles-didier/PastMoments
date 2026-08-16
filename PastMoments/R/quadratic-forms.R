@@ -275,8 +275,7 @@
     w_scaled <- stochastic_weight / representation_mean
     b_scaled <- noncentral_weight / representation_mean
 
-    # Cressie and Borkent (1986, Proposition 5) give
-    # E[sqrt(Q)] = integral t^(-1/2) {-L'(t)} dt / sqrt(pi), where
+    # Use E[sqrt(Q)] = integral t^(-1/2) {-L'(t)} dt / sqrt(pi), where
     # -L'(t) = L(t) H(t).  With t = x^2 and x = u / (1-u), the finite-interval
     # integrand below is L(t) H(t) / (1-u)^2.
     integrand_one <- function(u) {

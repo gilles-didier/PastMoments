@@ -3,8 +3,6 @@
 # This script reorganizes the Brownian reconstruction code around a single
 # computational engine and three public functions:
 #
-#   reconstruct_empirical_mean()
-#   reconstruct_empirical_variance()
 #   reconstruct_empirical_moments()
 #
 # The empirical mean is conditionally Gaussian, so its variance and quantiles

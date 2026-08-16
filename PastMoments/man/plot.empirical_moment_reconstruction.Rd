@@ -20,6 +20,7 @@
   common_style = list(),
   mean_style = list(),
   variance_style = list(),
+  disparity_level_style = list(),
   tree_style = list(),
   time_start = NULL,
   xlim = NULL,
@@ -40,8 +41,8 @@
 \item{x}{An object of class \code{empirical_moment_reconstruction}.}
 
 \item{panels}{Character vector selecting \code{"tree"}, \code{"mean"}, \code{"variance"},
-and/or \code{"disparity"}. Defaults to the available tree and moment panels;
-the optional disparity panel must be requested explicitly. Panels are
+and/or \code{"disparity_level"}. Defaults to the available tree and moment panels;
+the optional disparity-level panel must be requested explicitly. Panels are
 drawn in canonical order.}
 
 \item{colors, palette}{Clade colours or an HCL palette name. \code{colors} may be
@@ -72,7 +73,7 @@ median, both (default), or neither.}
 \item{common_style}{Named list of graphical settings inherited by both
 moment panels. Every supported name and its default are listed in Details.}
 
-\item{mean_style, variance_style, tree_style}{Named lists of panel-specific
+\item{mean_style, variance_style, disparity_level_style, tree_style}{Named lists of panel-specific
 graphical settings. Every supported name and its default are listed in
 Details. Unknown names cause an error.}
 
@@ -136,10 +137,10 @@ from top-level options; unknown names in a style list cause an error.
 \subsection{General options}{
 \itemize{
 \item \code{panels = NULL}: panels to display, chosen from \code{"tree"}, \code{"mean"},
-\code{"variance"}, and \code{"disparity"}. \code{NULL} selects every available tree and
-moment panel, but not the optional disparity panel. Irrespective of the
+\code{"variance"}, and \code{"disparity_level"}. \code{NULL} selects every available tree and
+moment panel, but not the optional disparity-level panel. Irrespective of the
 supplied order, panels are drawn in canonical
-tree--mean--variance--disparity order.
+tree--mean--variance--disparity_level order.
 \item \code{colors = NULL}: clade colours. A named vector matches colours to clade
 names; missing or unnamed colours are completed from \code{palette}.
 \item \code{palette = "Dark 3"}: HCL palette used to generate missing clade colours.
@@ -147,7 +148,8 @@ names; missing or unnamed colours are completed from \code{palette}.
 accepted by \code{\link[graphics:legend]{graphics::legend()}}; \code{FALSE} or \code{NULL} suppresses it.
 \item \code{common_style = list()}: styles shared by the mean and variance panels.
 Its complete set of names is listed under \code{common_style} below.
-\item \code{mean_style = list()}, \code{variance_style = list()}, \code{tree_style = list()}:
+\item \code{mean_style = list()}, \code{variance_style = list()},
+\code{disparity_level_style = list()}, \code{tree_style = list()}:
 styles local to one panel. Their complete sets of names are listed below.
 \item \code{...}: additional arguments for \code{\link[graphics:plot.default]{graphics::plot.default()}} in the moment
 panels, for example \code{main}, \code{sub}, \code{las}, or \code{bty}. These arguments do not
@@ -219,11 +221,11 @@ suppresses both.
 \code{c(0.025, 0.975)}; \code{NULL} selects the outermost available interval.
 \item \code{variance_style = list()}: panel styles listed under \code{variance_style}
 below.
-\item \code{panels = "disparity"}: display
+\item \code{panels = "disparity_level"}: display
 \verb{P(reconstructed variance > Brownian variance)} on \verb{[0, 1]}, with a
 horizontal reference at \code{0.5}. This is a descriptive probability, not a
 p-value, and requires a reconstruction computed with
-\code{disparity_level = TRUE}.
+\code{quantities} including \code{"disparity_level"}.
 }
 
 A requested median or quantile envelope is silently omitted when the
@@ -255,6 +257,7 @@ spacing and plot margins expand automatically when either value grows.
 
 \subsection{\code{mean_style}}{
 \itemize{
+\item \code{ylab = "Empirical mean"}: vertical-axis label.
 \item \code{ylim = NULL}: fixed two-element y range; \code{NULL} computes it from data.
 \item \code{expectation_lwd = 2}: expected-mean curve width.
 \item \code{envelope_lwd = 0.8}, \code{envelope_lty = 3}: boundary style for an
@@ -266,9 +269,19 @@ y range for an empirical-spread envelope.
 
 \subsection{\code{variance_style}}{
 \itemize{
+\item \code{ylab = "Empirical variance"}: vertical-axis label.
 \item \code{ylim = NULL}: fixed two-element y range; \code{NULL} computes it from data.
 \item \code{expectation_lwd = 2}: expected-variance curve width.
 \item \code{median_lwd = 1.3}, \code{median_lty = 2}: median-curve width and line type.
+}
+}
+
+\subsection{\code{disparity_level_style}}{
+\itemize{
+\item \code{ylab = "Disparity level"}: vertical-axis label.
+\item \code{curve_lwd = 2}: width of the probability curves.
+\item \code{reference_lwd = 1}, \code{reference_lty = 2}: width and line type of the
+horizontal reference at \code{0.5}.
 }
 }
 
@@ -280,6 +293,9 @@ These options affect the tree panel and its terminal-trait inset only.
 bars.
 \item \code{trait_axis = TRUE}: show the terminal-trait axis.
 \item \code{trait_axis_label = "Trait value"}: its label; \code{NULL} suppresses the label.
+\item \code{cex.lab}, \code{cex.axis}: text scaling for the terminal-trait axis title and
+tick labels, respectively. By default, each inherits the corresponding
+value from \code{common_style}.
 \item \code{tree_fraction = NULL}: fraction of total figure height assigned to the
 tree. When specified it must lie strictly between 0 and 1; the moment
 panels divide the remainder equally.
@@ -329,6 +345,6 @@ plot(
 )
 
 # Display the optional Brownian probability-of-superiority curve.
-plot(reconstruction_with_reference, panels = c("variance", "disparity"))
+plot(reconstruction_with_reference, panels = c("variance", "disparity_level"))
 }
 }

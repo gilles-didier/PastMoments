@@ -17,13 +17,13 @@ reconstruction <- PastMoments::reconstruct_empirical_moments(
     times = seq(0.1, 2, length.out = 100),
     sigma2 = 1,
     variance_probs = NULL,
-    disparity_level = TRUE
+    quantities = c("mean", "variance", "disparity_level")
 )
 
 grDevices::png(output_file, width = 1200, height = 1400, res = 140)
 plot(
     reconstruction,
     variance_envelope_style = "none",
-    panels = c("tree", "mean", "variance", "disparity")
+    panels = c("tree", "mean", "variance", "disparity_level")
 )
 grDevices::dev.off()

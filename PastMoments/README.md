@@ -43,6 +43,14 @@ print(result)
 plot(result)
 ```
 
+`reconstruct_empirical_moments()` is the single reconstruction entry point.
+Its `quantities` argument accepts `"mean"`, `"variance"`, and
+`"disparity_level"`; all three are selected by default. For example, a fast
+mean-only reconstruction uses `quantities = "mean"`, while
+`quantities = c("mean", "variance")` skips the disparity comparison.
+Unknown entries are ignored with a warning as long as at least one supported
+quantity remains.
+
 ## Expected empirical standard deviation
 
 For an empirical variance `V(t)`, variance reconstruction rows include:
@@ -62,11 +70,8 @@ L(t) = exp(-c t) product_j (1 + 2 lambda_j t)^(-1/2)
        exp{-lambda_j b_j^2 t / (1 + 2 lambda_j t)}.
 ```
 
-This fractional-moment identity is Proposition 5 of Cressie and Borkent
-(1986), *The moment generating function has its moments*, Journal of
-Statistical Planning and Inference 13:337--344. It is evaluated using
-deterministic one-dimensional adaptive integration. Select this quantity as a
-mean-panel envelope with:
+This fractional moment is evaluated using deterministic one-dimensional
+adaptive integration. Select this quantity as a mean-panel envelope with:
 
 ```r
 plot(
@@ -101,14 +106,15 @@ settings belong in `tree_style`.
 
 ## Unconditional Brownian variance reference
 
-The optional Brownian reference compares two independent variables at exactly
+The Brownian reference compares two independent variables at exactly
 the same active lineages:
 
 1. the reconstructed empirical variance conditional on the observed tips;
 2. the unconditional empirical variance under Brownian motion with the same
    `sigma2`.
 
-Enable it during reconstruction and request its separate plot panel:
+It is computed by default. It can also be selected explicitly before requesting
+its separate plot panel:
 
 ```r
 result_reference <- reconstruct_empirical_moments(
@@ -116,12 +122,12 @@ result_reference <- reconstruct_empirical_moments(
     trait,
     times = seq(0.1, 2, length.out = 50),
     sigma2 = 1,
-    disparity_level = TRUE
+    quantities = c("mean", "variance", "disparity_level")
 )
 
 plot(
     result_reference,
-    panels = c("tree", "mean", "variance", "disparity")
+    panels = c("tree", "mean", "variance", "disparity_level")
 )
 ```
 

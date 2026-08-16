@@ -3,7 +3,36 @@ library(phytools)
 library(CompQuadForm)
 library(Qapprox)
 library(palaeoverse)
-devtools::load_all("/home/gilles/Dropbox/EmpiricalMomentsReconstruction/dev/PastMoments/PastMoments")
+
+#replace "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/submission" by your own working directory
+setwd("/home/gilles/Dropbox/EmpiricalMomentsReconstruction/submission")
+
+#If remotes is not installed, uncomment the following line
+#install.packages("remotes")
+
+
+remotes::install_github(
+  "gilles-didier/PhyloTraitDynamics",
+  subdir = "PhyloTraitDynamics"
+)
+
+library(PhyloTraitDynamics)
+
+remotes::install_github(
+  "gilles-didier/PastMoments",
+  subdir = "PastMoments"
+)
+library(PastMoments)
+
+##########################################################################
+##################### Figure 1
+##########################################################################
+
+tree <- read.tree(text = "(((A:0.2,B:0.2):0.3,C:0.4):0.5,(D:0.8, E:0.4):0.2);")
+df <- fixed_tree_simulate_brownian_realization(tree, sigma2 = 100, time_step=0.001, seed=55555)
+pdf(file = "Figure1.pdf", width = 10, height = 7.5)
+fixed_tree_plot_brownian_realization(df, cex=1.3)
+dev.off()
 
 
 ##########################################################################
@@ -129,8 +158,8 @@ clades_coarse <- list(
 result_all <- reconstruct_empirical_moments(
     tree,
     trait,
+	mean_probs = c(0.25, 0.75),
     variance_probs = c(0.25, 0.50, 0.75),
-    disparity_level = TRUE,
     verbose = TRUE
 )
 result_clades <- reconstruct_empirical_moments(
@@ -138,7 +167,6 @@ result_clades <- reconstruct_empirical_moments(
     trait,
     clades = clades_coarse,
     variance_probs = c(0.25, 0.50, 0.75),
-    disparity_level = TRUE,
     verbose = TRUE
 )
 
@@ -148,7 +176,7 @@ colors <- make_clade_colors(names(clades_coarse))
 ##################### Figure 2
 ##########################################################################
 
-pdf(file = "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/man/figures/Cetacea_all.pdf", width = 15, height = 15)
+pdf(file = "Figure2.pdf", width = 15, height = 15)
 plot(
 result_all,
 panels = c("tree", "mean", "variance"),
@@ -156,13 +184,12 @@ colors = NULL,
 palette = "Dark 3",
 mean_display = "expectation",
 mean_envelope = "conditional_quantiles",
-mean_envelope_legend_label = NULL,
 mean_envelope_style = "ribbon",
 variance_envelope_style = "ribbon",
 mean_envelope_probs = NULL,
 variance_envelope_probs = NULL,
 variance_display = "both",
-common_style = list(cex.lab = 3, cex.axis = 2.5,  cex.legend = 3),
+common_style = list(cex.lab = 4, cex.axis = 3.5,  cex.legend = 4),
 mean_style = list(),
 variance_style = list(),
 time_start = NULL,
@@ -172,8 +199,8 @@ present_time = NULL,
 bands = NULL,
 n_bands = 15,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
-tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"), 
-xlab = "Time before present (Ma)",
+tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)", cex.lab = 2.5, cex.axis = 2),
+xlab="Time before present (Ma)",
 legend_pos = "topleft"
 )
 dev.off()
@@ -182,7 +209,7 @@ dev.off()
 ##################### Figure 3
 ##########################################################################
 
-pdf(file = "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/man/figures/Cetacea_clades1.pdf", width = 15, height = 15)
+pdf(file = "Figure3.pdf", width = 15, height = 15)
 plot(
 result_clades,
 panels = c("tree", "mean", "variance"),
@@ -190,13 +217,12 @@ colors = colors,
 palette = "Dark 3",
 mean_display = "expectation",
 mean_envelope = "conditional_quantiles",
-mean_envelope_legend_label = NULL,
 mean_envelope_style = "ribbon",
 variance_envelope_style = "ribbon",
 mean_envelope_probs = NULL,
 variance_envelope_probs = NULL,
 variance_display = "both",
-common_style = list(cex.lab = 3, cex.axis = 2.5,  cex.legend = 3),
+common_style = list(cex.lab = 4, cex.axis = 3.5,  cex.legend = 4),
 mean_style = list(),
 variance_style = list(),
 time_start = 7,
@@ -206,9 +232,9 @@ present_time = NULL,
 bands = NULL,
 n_bands = 15,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
-tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"),
-xlab = "Time before present (Ma)",
-legend_pos = "left"
+tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)", cex.lab = 2.5, cex.axis = 2),
+xlab="Time before present (Ma)",
+legend_pos = "bottomleft"
 )
 dev.off()
 
@@ -216,7 +242,7 @@ dev.off()
 ##################### Figure 4
 ##########################################################################
 
-pdf(file = "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/man/figures/Cetacea_clades2.pdf", width = 15, height = 15)
+pdf(file = "Figure4.pdf", width = 15, height = 15)
 plot(
 result_clades,
 panels = c("tree", "mean"),
@@ -224,13 +250,12 @@ colors = colors,
 palette = "Dark 3",
 mean_display = "expectation",
 mean_envelope = "expected_sd",
-mean_envelope_legend_label = NULL,
 mean_envelope_style = "both",
 variance_envelope_style = "none",
 variance_display = "none",
 mean_envelope_probs = NULL,
 variance_envelope_probs = NULL,
-mean_style = list(),
+mean_style = list(ylab = "Body length (log)"),
 variance_style = list(),
 time_start = 7,
 xlim = NULL,
@@ -239,9 +264,9 @@ present_time = NULL,
 bands = NULL,
 n_bands = 15,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
-tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"),
-common_style = list(halo_style = "hatched", halo_alpha = 0.2, hatch_density = 20, hatch_angle = 45, cex.lab = 2.3, cex.axis = 1.9,  cex.legend = 2.3), 
-xlab = "Time before present (Ma)",
+common_style = list(halo_style = "hatched", halo_alpha = 0.2, hatch_density = 20, hatch_angle = 45, cex.lab = 3, cex.axis = 2.5,  cex.legend = 3), 
+tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)", cex.lab = 2., cex.axis = 1.5),
+xlab="Time before present (Ma)",
 legend_pos = "topleft"
 )
 dev.off()
@@ -268,28 +293,21 @@ result_comparison$clades <- c(
   result_comparison$clades
 )
 colors_comparison <- c(all = "black", colors)
-plot(
-  result_comparison,
-  panels = "disparity",
-  geological_scale = TRUE,
-  time_orientation = "before_present"
-)
 
-pdf(file = "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/man/figures/Cetacea_all_clades_comp.pdf", width = 15, height = 7)
+pdf(file = "Figure5.pdf", width = 15, height = 7)
 plot(
 result_comparison,
-panels = c("disparity"),
+panels = c("disparity_level"),
 colors = colors_comparison,
 palette = "Dark 3",
 mean_display = "expectation",
 mean_envelope = "conditional_quantiles",
-mean_envelope_legend_label = NULL,
 mean_envelope_style = "ribbon",
 variance_envelope_style = "ribbon",
 mean_envelope_probs = NULL,
 variance_envelope_probs = NULL,
 variance_display = "both",
-common_style = list(cex.lab = 2, cex.axis = 1.5,  cex.legend = 2),
+common_style = list(cex.lab = 2.5, cex.axis = 2,  cex.legend = 2),
 mean_style = list(),
 variance_style = list(),
 time_start = NULL,
@@ -299,8 +317,8 @@ present_time = NULL,
 bands = NULL,
 n_bands = 15,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
-tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)"),
-xlab = "Time before present (Ma)",
+tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body length (log)", cex.lab = 2, cex.axis = 1.5), 
+xlab="Time before present (Ma)",
 legend_pos = "bottomleft"
 )
 dev.off()
@@ -322,8 +340,9 @@ trait = prepared$trait
 result_all <- reconstruct_empirical_moments(
     tree = tree,
     trait = trait,
+	quantities = c("mean", "variance", "disparity_level"),
+	mean_probs = c(0.25, 0.75),
     variance_probs = c(0.25, 0.50, 0.75),
-    disparity_level = TRUE,
     verbose = TRUE
 )
 
@@ -332,7 +351,7 @@ result_all <- reconstruct_empirical_moments(
 ##################### Figure 6
 ##########################################################################
 
-pdf(file = "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/man/figures/Mammal_all.pdf", width = 15, height = 15)
+pdf(file = "Figure6.pdf", width = 15, height = 17)
 plot(
 result_all,
 panels = c("tree", "mean", "variance"),
@@ -340,13 +359,12 @@ colors = NULL,
 palette = "Dark 3",
 mean_display = "expectation",
 mean_envelope = "conditional_quantiles",
-mean_envelope_legend_label = NULL,
 mean_envelope_style = "ribbon",
 variance_envelope_style = "ribbon",
 mean_envelope_probs = NULL,
 variance_envelope_probs = NULL,
 variance_display = "both",
-common_style = list(cex.lab = 3, cex.axis = 2.5,  cex.legend = 3),
+common_style = list(cex.lab = 4, cex.axis = 3.5,  cex.legend = 4),
 mean_style = list(),
 variance_style = list(),
 time_start = NULL,
@@ -356,7 +374,7 @@ present_time = NULL,
 bands = NULL,
 n_bands = 0L,
 band_color = grDevices::adjustcolor("grey", alpha.f = 0.1),
-tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body mass (log)"),
+tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body mass (log)", cex.lab = 2.5, cex.axis = 2),
 geological_scale = TRUE,
 geological_background_alpha = 0.20,
 geological_rank = c("period", "era"),
@@ -368,21 +386,20 @@ dev.off()
 ##################### Figure 7
 ##########################################################################
 
-pdf(file = "/home/gilles/Dropbox/EmpiricalMomentsReconstruction/man/figures/Mammal_all_comp.pdf", width = 15, height = 7)
+pdf(file = "Figure7.pdf", width = 15, height = 7)
 plot(
 result_all,
-panels = c("disparity"),
+panels = c("disparity_level"),
 colors = NULL,
 palette = "Dark 3",
 mean_display = "expectation",
 mean_envelope = "conditional_quantiles",
-mean_envelope_legend_label = NULL,
 mean_envelope_style = "ribbon",
 variance_envelope_style = "ribbon",
 mean_envelope_probs = NULL,
 variance_envelope_probs = NULL,
 variance_display = "both",
-common_style = list(cex.lab = 2, cex.axis = 1.5,  cex.legend = 2),
+common_style = list(cex.lab = 2.5, cex.axis = 2,  cex.legend = 2),
 mean_style = list(),
 variance_style = list(),
 time_start = NULL,
@@ -396,6 +413,6 @@ tree_style = list(tree_fraction = 0.25, trait_axis_label = "Body mass (log)"),
 geological_scale = TRUE,
 geological_background_alpha = 0.20,
 geological_rank = c("period", "era"),
-legend_pos = "topleft"
+legend_pos = NULL
 )
 dev.off()

@@ -28,6 +28,9 @@ print.empirical_moment_reconstruction <- function(x, ...) {
     cat("  tips: ", length(x$tree$tip.label), "\n", sep = "")
     cat("  clades: ", paste(names(x$clades), collapse = ", "), "\n", sep = "")
     cat("  quantities: ", paste(quantities, collapse = ", "), "\n", sep = "")
+    if ("disparity_level" %in% names(x$data)) {
+        cat("  disparity level: data$disparity_level\n")
+    }
     cat("  rows: ", nrow(x$data), "\n", sep = "")
     invisible(x)
 }

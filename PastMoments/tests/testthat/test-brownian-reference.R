@@ -178,23 +178,23 @@ test_that("time-dependent Brownian comparison is invariant and optional", {
     trait <- c(a = -1, b = 0.5, c = 2, d = 3)
     times <- c(0.5, 1, 1.5, 2)
 
-    baseline <- reconstruct_empirical_variance(
+    baseline <- reconstruct_empirical_moments(
         tree, trait, times = times, sigma2 = 0.8,
-        disparity_level = TRUE
+        quantities = "disparity_level"
     )
-    shifted <- reconstruct_empirical_variance(
+    shifted <- reconstruct_empirical_moments(
         tree, trait + 17, times = times, sigma2 = 0.8,
-        disparity_level = TRUE
+        quantities = "disparity_level"
     )
     scale <- 3.5
-    rescaled <- reconstruct_empirical_variance(
+    rescaled <- reconstruct_empirical_moments(
         tree, scale * trait, times = times,
         sigma2 = scale^2 * 0.8,
-        disparity_level = TRUE
+        quantities = "disparity_level"
     )
-    disabled <- reconstruct_empirical_variance(
+    disabled <- reconstruct_empirical_moments(
         tree, trait, times = times, sigma2 = 0.8,
-        disparity_level = FALSE
+        quantities = "variance"
     )
 
     expect_true("disparity_level" %in% names(baseline$data))

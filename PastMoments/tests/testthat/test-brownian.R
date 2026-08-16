@@ -45,11 +45,13 @@ test_that("combined Brownian interface agrees with separate interfaces", {
         tree, trait, times = times, sigma2 = 1,
         mean_probs = NULL, variance_probs = NULL
     )
-    mean_only <- reconstruct_empirical_mean(
-        tree, trait, times = times, sigma2 = 1, probs = NULL
+    mean_only <- reconstruct_empirical_moments(
+        tree, trait, times = times, sigma2 = 1,
+        quantities = "mean", mean_probs = NULL
     )
-    variance_only <- reconstruct_empirical_variance(
-        tree, trait, times = times, sigma2 = 1, probs = NULL
+    variance_only <- reconstruct_empirical_moments(
+        tree, trait, times = times, sigma2 = 1,
+        quantities = "variance", variance_probs = NULL
     )
 
     expect_equal(
@@ -72,12 +74,91 @@ test_that("combined Brownian interface agrees with separate interfaces", {
 
 
 test_that("reconstruction objects expose their table explicitly", {
-    result <- reconstruct_empirical_mean(
-        example_tree(), example_trait(), times = 1, sigma2 = 1
+    result <- reconstruct_empirical_moments(
+        example_tree(), example_trait(), times = 1, sigma2 = 1,
+        quantities = "mean"
     )
 
     expect_equal(as.data.frame(result), result$data)
     expect_output(print(result), "empirical_moment_reconstruction")
+})
+
+
+test_that("combined reconstructions expose disparity levels", {
+    result <- reconstruct_empirical_moments(
+        example_tree(), example_trait(), times = c(1, 2), sigma2 = 1,
+        mean_probs = NULL, variance_probs = NULL,
+        quantities = c("mean", "variance", "disparity_level")
+    )
+
+    expect_true("disparity_level" %in% names(result$data))
+    expect_true(all(is.na(
+        result$data$disparity_level[
+            result$data$quantity == "empirical_mean"
+        ]
+    )))
+    expect_true(all(is.finite(
+        result$data$disparity_level[
+            result$data$quantity == "empirical_variance"
+        ]
+    )))
+    expect_output(print(result), "disparity level: data\\$disparity_level")
+})
+
+
+test_that("quantities defines the single reconstruction API", {
+    api <- formals(reconstruct_empirical_moments)
+    expect_true("quantities" %in% names(api))
+    expect_false("disparity_level" %in% names(api))
+    expect_false(any(c(
+        "reconstruct_empirical_mean", "reconstruct_empirical_variance"
+    ) %in% getNamespaceExports("PastMoments")))
+
+    defaults <- reconstruct_empirical_moments(
+        example_tree(), example_trait(), times = 1, sigma2 = 1,
+        mean_probs = NULL, variance_probs = NULL
+    )
+    expect_identical(
+        defaults$settings$quantities,
+        c("mean", "variance", "disparity_level")
+    )
+    expect_true("disparity_level" %in% names(defaults$data))
+
+    disparity_only <- reconstruct_empirical_moments(
+        example_tree(), example_trait(), times = 1, sigma2 = 1,
+        quantities = "disparity_level",
+        mean_probs = NULL, variance_probs = NULL
+    )
+    expect_identical(unique(disparity_only$data$quantity),
+                     "empirical_variance")
+    expect_identical(
+        disparity_only$settings$quantities,
+        c("variance", "disparity_level")
+    )
+
+    expect_error(
+        reconstruct_empirical_moments(
+            example_tree(), example_trait(), quantities = character()
+        ),
+        "quantities must select"
+    )
+    expect_warning(
+        supported <- reconstruct_empirical_moments(
+            example_tree(), example_trait(), times = 1, sigma2 = 1,
+            quantities = c("mean", "expected_sd"), mean_probs = NULL
+        ),
+        "'expected_sd'"
+    )
+    expect_identical(unique(supported$data$quantity), "empirical_mean")
+    expect_warning(
+        expect_error(
+            reconstruct_empirical_moments(
+                example_tree(), example_trait(), quantities = "median"
+            ),
+            "No supported quantity remains"
+        ),
+        "'median'"
+    )
 })
 
 
