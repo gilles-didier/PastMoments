@@ -16,7 +16,7 @@ or from the source archive:
 
 ```r
 install.packages(
-    "PastMoments_0.0.0.9000.tar.gz",
+    "PastMoments_0.1.tar.gz",
     repos = NULL,
     type = "source"
 )
@@ -83,7 +83,7 @@ plot(
 ```
 
 This envelope describes expected empirical spread among contemporaneous
-lineages. It is not an uncertainty interval for the empirical mean. Use
+lineages. It is not an uncertainty interval for the empirical mean.
 Use `mean_envelope = "none"` to suppress it. The central curve is controlled
 independently with `mean_display = "expectation"` or `"none"`. Likewise,
 `variance_display` selects `"both"`, `"expectation"`, `"median"`, or `"none"`.

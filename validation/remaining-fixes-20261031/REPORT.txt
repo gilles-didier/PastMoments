@@ -1,0 +1,135 @@
+Validation des autres corrections de PastMoments — 31 octobre 2026
+
+Périmètre et référence
+
+Les corrections portent sur les problèmes numériques, de validation des
+entrées et d'affichage relevés lors de la revue. Les fichiers de l'article
+et ses figures de soumission n'ont pas été modifiés.
+
+La référence numérique est l'archive sauvegardée avant toutes ces corrections :
+validation/disparity-normalization-20261031/PastMoments_0.1-before-normalization.tar.gz
+L'archive intermédiaire, contenant seulement la correction de disparity_level,
+est conservée ici dans PastMoments_0.1-before-remaining-fixes.tar.gz.
+Les empreintes des archives et des scripts sont dans SHA256SUMS.
+
+Corrections
+
+- Les quantiles de variance Davies et Liu sont calculés sur une forme
+  quadratique normalisée par son espérance. Le calcul de rang un est également
+  normalisé. Les tolérances de recherche ne dépendent plus des unités du trait.
+  Davies vérifie la convergence, avec repli sur Imhof et erreur explicite si
+  aucune intégration n'est fiable. Liu inverse directement la même loi chi-deux
+  non centrale approchée que CompQuadForm::liu ; cette équivalence est testée.
+- Les seuils spectraux et les diagnostics de positivité sont relatifs à la
+  covariance. Une référence à la covariance non conditionnelle permet de
+  distinguer les erreurs de soustraction aux extrémités observées d'une petite
+  covariance réelle. Le plancher absolu de 1 a été supprimé.
+- Les comparaisons de temps aux nœuds et extrémités tolèrent les erreurs
+  d'arrondi. Sans cela, changer les unités de temps pouvait faire disparaître
+  des taxons contemporains : 68 cétacés au lieu de 75 au dernier temps après
+  multiplication des branches par 1e-13. Le nombre de lignées est désormais
+  invariant dans les vérifications effectuées, y compris aux nœuds.
+- Les traits non numériques, les noms de taxons ambigus et les valeurs non
+  finies des taxons utilisés sont rejetés explicitement. Les entrées numériques
+  valides, nommées ou non et éventuellement réordonnées, restent acceptées.
+- L'arbre seul possède maintenant son axe temporel, notamment géologique.
+  mean_style$ylim_expand est respecté et validé dans les différentes dispositions.
+- Documentation, commentaires CRAN et petite coquille du README corrigés.
+
+Analyses de l'article
+
+Les données préparées et les paramètres sont repris de scriptFigures.R :
+- Cetacea, geiger::whales, colonne 2, 75 taxons ;
+- clades Ziphiidae, Delphinidae et Mysticeti de ce même arbre ;
+- mammifères, mammal.phy et mammal_mass.csv, colonne mean, 211 taxons.
+Les ajustements des branches terminales sont conservés. sigma2 est réestimé
+par REML et les quantiles de variance utilisent Qapprox, comme dans le script.
+Les données préparées sont dans le dossier de validation de disparity_level.
+
+Les trois analyses ont été recalculées sur leurs 2 000 temps, avec toutes les
+quantités et les probabilités utilisées par l'article. La comparaison compte
+7 214 lignes de variance exploitables, dont 3 214 pour les trois clades.
+Les temps, clades, nombres de lignées et positions des valeurs manquantes sont
+identiques avant/après. Aucun avertissement n'a été émis.
+
+Résultats par rapport à l'archive précédant toutes les corrections :
+- Moyennes : espérances, variances et quantiles strictement identiques.
+- Variances empiriques : espérances et variances strictement identiques.
+- Écarts-types attendus : différence maximale de 8.88e-16.
+- Quantiles Qapprox : différence maximale de 9.08e-15 chez les cétacés ;
+  1.177803e-7 chez les mammifères, soit 8.10e-9 après division par
+  max(1, |ancienne valeur|). Ce dernier écart concerne les quartiles au temps
+  final : une petite largeur artificielle liée aux arrondis disparaît.
+  La différence maximale sur la médiane est de 3.56e-15.
+- disparity_level : différence maximale de 1.388097e-6, provenant de la
+  normalisation déjà corrigée à l'étape précédente. La validation indépendante
+  de cette correction, notamment Monte-Carlo, reste dans le dossier précédent.
+
+Les résultats détaillés et les objets avant/après sont conservés ici :
+article-comparison.csv, *-old.rds, *-current.rds, run.log, warnings.txt.
+
+Changements d'unités et références indépendantes
+
+Sur six temps de chacune des trois analyses, les trois méthodes de quantiles
+Qapprox, Davies et Liu ont été vérifiées avec des traits multipliés par 1e-7
+et des branches/temps multipliés par 1e-13, avec sigma2 réestimé et les
+diagnostics de positivité activés. Les résultats sont remis dans leurs unités
+initiales avant comparaison. Les nombres de lignées restent identiques.
+Écart maximal rapporté à max(1, |référence|) :
+- changement d'unité du trait : 8.89e-15 ;
+- changement d'unité du temps : 5.15e-9.
+Le script transforme tout avertissement en erreur ; toutes les vérifications
+passent. Voir unit-invariance.csv et units.log.
+
+Les nouveaux tests automatiques comparent également les quantiles à des lois
+chi-deux non centrales exactes, vérifient les échecs d'intégration, les seuils
+de positivité et les nombres de lignées aux extrémités. Les méthodes Liu et
+Qapprox restent des approximations ; les corrections n'en changent pas le
+principe mathématique.
+
+Graphiques de l'article
+
+Les appels exacts des figures 2 à 7 de scriptFigures.R ont été exécutés sur
+des fichiers PDF temporaires avec l'ancien et le nouveau moteur graphique,
+en leur fournissant les mêmes données corrigées. Les métadonnées graphiques
+renvoyées sont identiques pour les six figures (figure-settings.csv).
+Il s'agit d'une comparaison des paramètres, pas d'une égalité pixel à pixel.
+Les nouveaux cas arbre seul avec géologie et espacement vertical des moyennes
+ont aussi été inspectés visuellement dans les deux fichiers PNG de ce dossier.
+
+Contrôles du package et archive finale
+
+R 4.6.1, Fedora Linux 44, contrôle commencé à 20:29:53 UTC le 31 octobre 2026.
+R CMD build, puis R CMD check --as-cran sur l'archive construite :
+0 ERROR, 0 WARNING, 1 NOTE : New submission.
+Exemples et manuels PDF/HTML : OK.
+Tests : 407 assertions réussies, 0 échec, 0 avertissement, 0 test ignoré.
+Voir R-CMD-check.log, check-console.log et testthat.Rout.
+
+L'archive finale contrôlée est PastMoments_0.1.tar.gz à la racine du dépôt.
+Son contenu a été comparé aux fichiers sources du package après construction.
+Les contrôles externes ont ensuite été refaits sur la version corrigée :
+- Windows Server 2022 x64, R-devel r90805, Win-builder, 31 octobre 22:19 UTC :
+  0 erreur, 0 avertissement, 1 NOTE (New submission), manuels PDF et HTML OK.
+  Résultat communiqué par l'utilisateur et repris dans cran-comments.md.
+- macOS Tahoe 26.6.2 ARM64, R-devel r90805, R-hub, 31 octobre 22:37 UTC :
+  Status: OK avec --no-manual --as-cran ; 407 assertions réussies sans échec,
+  avertissement ou test ignoré. Voir macOS-R-CMD-check.log et macOS-testthat.Rout.
+
+Actualisation du 1er novembre : l'archive locale a été reconstruite le
+31 octobre à 22:14 UTC. Ses 32 fichiers hors DESCRIPTION sont identiques aux
+sources et à ceux de l'archive testée sous macOS. Entre ces deux archives,
+seul le champ Packaged de DESCRIPTION diffère (date et auteur de construction).
+SHA256SUMS a été actualisé pour désigner cette archive locale finale.
+
+Reproduction depuis la racine du dépôt
+
+env OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 Rscript --vanilla validation/remaining-fixes-20261031/validate-article.R
+env OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 Rscript --vanilla validation/remaining-fixes-20261031/validate-units.R
+Rscript --vanilla validation/remaining-fixes-20261031/validate-figure-settings.R
+
+Pour reconstruire les données préparées depuis les sources, voir le script
+validate-article.R du dossier disparity-normalization-20261031, qui précise
+les chemins des données mammifères. session-info.txt donne les dépendances.
+debug-unit-failure-before-fix.rds est un diagnostic intermédiaire conservé
+pour documenter le problème des lignées, antérieur à la correction finale.

@@ -1,0 +1,4 @@
+"dataset","tips","sigma2_REML","times","comparisons","nonfinite_before","nonfinite_after","max_absolute_change","max_scale_error","monte_carlo_points","monte_carlo_pass","other_quantities_identical"
+"cetacea_all",75,0.0121382560589968,2000,2000,0,0,1.04353076624264e-07,3.33066907387547e-16,9,TRUE,TRUE
+"cetacea_clades",75,0.0121382560589968,2000,3214,0,0,1.38809672162177e-06,3.33066907387547e-16,9,TRUE,TRUE
+"mammals_all",211,0.10244273755281,2000,2000,0,0,5.8103133415699e-11,3.33066907387547e-16,9,TRUE,TRUE

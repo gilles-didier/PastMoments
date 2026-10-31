@@ -1,0 +1,28 @@
+cetacea_all qapprox passed
+cetacea_all davies passed
+cetacea_all liu passed
+cetacea_clades qapprox passed
+cetacea_clades davies passed
+cetacea_clades liu passed
+mammals_all qapprox passed
+mammals_all davies passed
+mammals_all liu passed
+          dataset  method units scale max_scaled_error
+1     cetacea_all qapprox trait 1e-07     1.716331e-15
+2     cetacea_all qapprox  time 1e-13     1.260643e-09
+3     cetacea_all  davies trait 1e-07     1.716331e-15
+4     cetacea_all  davies  time 1e-13     1.260643e-09
+5     cetacea_all     liu trait 1e-07     1.716331e-15
+6     cetacea_all     liu  time 1e-13     1.260643e-09
+7  cetacea_clades qapprox trait 1e-07     3.774758e-15
+8  cetacea_clades qapprox  time 1e-13     5.147846e-09
+9  cetacea_clades  davies trait 1e-07     3.774758e-15
+10 cetacea_clades  davies  time 1e-13     5.147846e-09
+11 cetacea_clades     liu trait 1e-07     3.774758e-15
+12 cetacea_clades     liu  time 1e-13     5.147846e-09
+13    mammals_all qapprox trait 1e-07     8.881784e-15
+14    mammals_all qapprox  time 1e-13     2.353673e-14
+15    mammals_all  davies trait 1e-07     8.881784e-15
+16    mammals_all  davies  time 1e-13     2.353673e-14
+17    mammals_all     liu trait 1e-07     8.881784e-15
+18    mammals_all     liu  time 1e-13     4.645439e-14

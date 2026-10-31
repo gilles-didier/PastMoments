@@ -1,0 +1,40 @@
+Failed to connect to system scope bus via local transport: Operation not permitted (consider using --machine=<user>@.host --user to connect to bus of other user)
+Warning message:
+In system("timedatectl", intern = TRUE) :
+  running command 'timedatectl' had status 1
+Starting cetacea_all with 75 tips
+cetacea_all 500 comparisons completed
+cetacea_all 1000 comparisons completed
+cetacea_all 1500 comparisons completed
+cetacea_all 2000 comparisons completed
+      dataset tips sigma2_REML times comparisons nonfinite_before
+1 cetacea_all   75  0.01213826  2000        2000                0
+  nonfinite_after max_absolute_change max_scale_error monte_carlo_points
+1               0        1.043531e-07    3.330669e-16                  9
+  monte_carlo_pass other_quantities_identical
+1             TRUE                       TRUE
+Starting cetacea_clades with 75 tips
+cetacea_clades 500 comparisons completed
+cetacea_clades 1000 comparisons completed
+cetacea_clades 1500 comparisons completed
+cetacea_clades 2000 comparisons completed
+cetacea_clades 2500 comparisons completed
+cetacea_clades 3000 comparisons completed
+         dataset tips sigma2_REML times comparisons nonfinite_before
+1 cetacea_clades   75  0.01213826  2000        3214                0
+  nonfinite_after max_absolute_change max_scale_error monte_carlo_points
+1               0        1.388097e-06    3.330669e-16                  9
+  monte_carlo_pass other_quantities_identical
+1             TRUE                       TRUE
+Starting mammals_all with 211 tips
+mammals_all 500 comparisons completed
+mammals_all 1000 comparisons completed
+mammals_all 1500 comparisons completed
+mammals_all 2000 comparisons completed
+      dataset tips sigma2_REML times comparisons nonfinite_before
+1 mammals_all  211   0.1024427  2000        2000                0
+  nonfinite_after max_absolute_change max_scale_error monte_carlo_points
+1               0        5.810313e-11    3.330669e-16                  9
+  monte_carlo_pass other_quantities_identical
+1             TRUE                       TRUE
+All article validation checks passed.

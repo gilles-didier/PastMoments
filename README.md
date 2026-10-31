@@ -54,7 +54,7 @@ library(PastMoments)
 The repository contains:
 
 - the R package implementing the reconstruction and plotting methods;
-- its manual, `PastMoments-manual.pdf`;
+- its manual, `PastMoments.pdf`;
 - the R script used to generate the figures of the manuscript,
   `scriptFigures.R`.
 
@@ -73,7 +73,8 @@ If you use this code, please cite the associated manuscript:
 
 ## License
 
-Please see the `LICENSE` file for licensing information.
+The package is licensed under GPL (>= 3), as specified in
+`PastMoments/DESCRIPTION`.
 
 ## Author
 

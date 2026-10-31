@@ -1,0 +1,7 @@
+"dataset","trait_scale","same_missing","max_probability_error","relative_REML_error"
+"cetacea_all",1e-07,TRUE,1.55431223447522e-15,0
+"cetacea_all",1e+07,TRUE,2.88657986402541e-15,2.22044604925031e-16
+"cetacea_clades",1e-07,TRUE,3.77475828372553e-15,0
+"cetacea_clades",1e+07,TRUE,2.1094237467878e-15,2.22044604925031e-16
+"mammals_all",1e-07,TRUE,3.99680288865056e-15,2.22044604925031e-16
+"mammals_all",1e+07,TRUE,1.99840144432528e-15,0

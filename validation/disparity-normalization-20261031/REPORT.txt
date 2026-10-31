@@ -1,0 +1,83 @@
+Validation de la normalisation de disparity_level — 31 octobre 2026
+
+Correction
+
+Les coefficients des deux formes quadratiques et la différence de leurs
+décalages déterministes sont divisés par une même échelle positive avant le
+filtrage spectral et l'intégration. Les non-centralités sont inchangées.
+Les coefficients et le décalage renvoyés dans les diagnostics conservent leurs
+unités originales. Un décalage commun aux deux distributions ne participe pas
+à la normalisation. Les cas déterministes nuls et non nuls restent distingués.
+
+Données de l'article
+
+Préparation, clades et grille de 2 000 temps repris de scriptFigures.R :
+- Cetacea : données whales de geiger, colonne 2, 75 taxons après préparation.
+- Clades de Cetacea : Ziphiidae, Delphinidae et Mysticeti.
+- Mammifères : mammal.phy et mammal_mass.csv, colonne mean, 211 taxons.
+Le même ajustement des branches terminales est appliqué, et sigma2 est estimé
+par REML dans tous les cas. Les données préparées et les versions des logiciels
+sont conservées dans article-inputs.rds et session-info.txt.
+
+Comparaison complète de la quantité modifiée
+
+Ensemble               Probabilités     Écart absolu maximal avant/après
+Cetacea entier                 2000     1.04353076624264e-07
+Trois clades Cetacea            3214     1.38809672162177e-06
+Mammifères entiers              2000     5.81031334156990e-11
+
+Les 7 214 probabilités comparées sont finies avant et après. Les lignes où les
+clades n'existent pas encore ou possèdent moins de deux lignées sont exclues
+de cette comparaison, conformément au fonctionnement du moteur.
+
+Pour chaque comparaison, multiplication de tous les coefficients de variance
+et décalages par 1e-14 puis 1e14 : écart maximal de probabilité 3.33e-16.
+Le traitement complet est également relancé sur six temps par analyse avec
+les traits multipliés par 1e-7 et 1e7 et sigma2 réestimé : écart maximal de
+probabilité 4.00e-15, valeurs manquantes identiques, écart relatif maximal
+de sigma2 remis à l'échelle 2.22e-16 (public-unit-invariance.csv).
+
+Références indépendantes
+
+- Tests automatiques contre une loi F non centrale exacte pour deux formes
+  de rang un, à six échelles allant de 1e-20 à 1e20.
+- Test du repli Imhof, forcé indépendamment du succès de Davies, contre une
+  intégrale unidimensionnelle indépendante avec un décalage déterministe.
+- Sur les données de l'article : 27 points, dont les plus grandes différences
+  avant/après et des points répartis sur les trajectoires, avec 200 000 paires
+  de tirages indépendants par point. Simulation directe des sommes pondérées
+  de variables chi-deux non centrales, sans Davies ni Imhof.
+  Écart maximal avec Monte-Carlo : 0.002610266 ; écart standardisé maximal :
+  2.335 erreurs standard. Les 27 points satisfont le seuil fixé avant calcul
+  de 6 erreurs standard + 2e-5. Graines et tirages fixés dans validate-article.R.
+
+Autres résultats et limites de la vérification
+
+La moyenne, la variance, l'écart-type attendu et les quantiles de l'article
+sont strictement identiques avant/après sur six temps répartis sur chaque
+grille. Les quantiles ne sont pas recalculés sur les 2 000 temps : ils ne sont
+pas utilisés par disparity_level et leur code n'est pas modifié ici.
+Les figures de l'article ne sont pas réécrites. Les différences observées sur
+leurs trajectoires de disparité sont au plus de l'ordre de 1e-6.
+Cette correction et cette validation portent sur le problème 1 de la revue.
+
+Vérifications du package
+
+53 scénarios testthat, 332 assertions : 0 échec, 0 avertissement, 0 test ignoré.
+R CMD check --as-cran sur la nouvelle archive : 0 ERROR, 0 WARNING, 1 NOTE
+(New submission), sous R 4.6.1 / Fedora Linux 44. Manuel PDF et HTML : OK.
+Voir R-CMD-check.log et testthat.Rout.
+
+L'archive PastMoments_0.1.tar.gz à la racine du dépôt est l'archive corrigée et
+contrôlée. L'ancienne archive est conservée ici sous le nom
+PastMoments_0.1-before-normalization.tar.gz. Les rapports Windows/macOS obtenus
+avant cette correction concernent l'ancienne archive.
+
+Reproduction depuis la racine du dépôt
+
+env OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 Rscript --vanilla validation/disparity-normalization-20261031/validate-article.R
+env OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 Rscript --vanilla validation/disparity-normalization-20261031/validate-article-units.R
+
+Les chemins des données mammifères sont définis au début du premier script.
+Le fichier baseline-brownian-reference.R contient le code antérieur exact.
+Les scripts lisent les données sources et écrivent uniquement dans ce dossier.

@@ -1,6 +1,6 @@
 Package: PastMoments
 Type: Package
-Title: Reconstruct Empirical Moments of Traits through Phylogenetic Time
+Title: Reconstruct Empirical Moments of Traits Through Phylogenetic Time
 Version: 0.1
 Authors@R: c(
     person(
@@ -25,7 +25,6 @@ Imports:
     CompQuadForm,
     graphics,
     grDevices,
-    parallel,
     stats,
     utils
 Suggests:

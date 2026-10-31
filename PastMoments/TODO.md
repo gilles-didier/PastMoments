@@ -1,7 +1,11 @@
-# Before release
+# Before CRAN submission
 
-- Replace the placeholder maintainer email in `DESCRIPTION`.
 - Choose and add the public repository URL and bug-report URL.
 - Add the manuscript citation when available.
-- Run `devtools::document()`, `devtools::test()` and `devtools::check()`.
-- Check the package on R-devel, Windows and macOS before CRAN submission.
+
+Completed on 2026-10-31:
+
+- Checked the corrected archive on R-devel Windows (Win-builder) and macOS
+  ARM64 (R-hub), with no errors or warnings.
+- Ran `R CMD check --as-cran` on the final source archive under Fedora Linux,
+  with no errors or warnings. See `cran-comments.md` for all check results.

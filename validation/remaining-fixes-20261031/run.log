@@ -1,0 +1,136 @@
+Starting cetacea_all 
+article 500 variance summaries completed
+article 1000 variance summaries completed
+article 1500 variance summaries completed
+article 2000 variance summaries completed
+corrected 500 variance summaries completed
+corrected 1000 variance summaries completed
+corrected 1500 variance summaries completed
+corrected 2000 variance summaries completed
+Completed cetacea_all 
+Starting cetacea_clades 
+article 2500 variance summaries completed
+article 3000 variance summaries completed
+article 3500 variance summaries completed
+article 4000 variance summaries completed
+article 4500 variance summaries completed
+article 5000 variance summaries completed
+corrected 2500 variance summaries completed
+corrected 3000 variance summaries completed
+corrected 3500 variance summaries completed
+corrected 4000 variance summaries completed
+corrected 4500 variance summaries completed
+corrected 5000 variance summaries completed
+Completed cetacea_clades 
+Starting mammals_all 
+article 5500 variance summaries completed
+article 6000 variance summaries completed
+article 6500 variance summaries completed
+article 7000 variance summaries completed
+corrected 5500 variance summaries completed
+corrected 6000 variance summaries completed
+corrected 6500 variance summaries completed
+corrected 7000 variance summaries completed
+Completed mammals_all 
+Failed to connect to system scope bus via local transport: Operation not permitted (consider using --machine=<user>@.host --user to connect to bus of other user)
+Warning message:
+In system("timedatectl", intern = TRUE) :
+  running command 'timedatectl' had status 1
+          dataset           quantity            column finite_values
+1     cetacea_all     empirical_mean       expectation          2000
+2     cetacea_all     empirical_mean          variance          2000
+3     cetacea_all     empirical_mean               q25          2000
+4     cetacea_all     empirical_mean               q75          2000
+5     cetacea_all     empirical_mean               q50             0
+6     cetacea_all     empirical_mean expected_variance             0
+7     cetacea_all     empirical_mean       expected_sd             0
+8     cetacea_all     empirical_mean   disparity_level             0
+9     cetacea_all empirical_variance       expectation          2000
+10    cetacea_all empirical_variance          variance          2000
+11    cetacea_all empirical_variance               q25          2000
+12    cetacea_all empirical_variance               q75          2000
+13    cetacea_all empirical_variance               q50          2000
+14    cetacea_all empirical_variance expected_variance          2000
+15    cetacea_all empirical_variance       expected_sd          2000
+16    cetacea_all empirical_variance   disparity_level          2000
+17 cetacea_clades     empirical_mean       expectation          3214
+18 cetacea_clades     empirical_mean          variance          3214
+19 cetacea_clades     empirical_mean               q25          3214
+20 cetacea_clades     empirical_mean               q50          3214
+21 cetacea_clades     empirical_mean               q75          3214
+22 cetacea_clades     empirical_mean expected_variance             0
+23 cetacea_clades     empirical_mean       expected_sd             0
+24 cetacea_clades     empirical_mean   disparity_level             0
+25 cetacea_clades empirical_variance       expectation          3214
+26 cetacea_clades empirical_variance          variance          3214
+27 cetacea_clades empirical_variance               q25          3214
+28 cetacea_clades empirical_variance               q50          3214
+29 cetacea_clades empirical_variance               q75          3214
+30 cetacea_clades empirical_variance expected_variance          3214
+31 cetacea_clades empirical_variance       expected_sd          3214
+32 cetacea_clades empirical_variance   disparity_level          3214
+33    mammals_all     empirical_mean       expectation          2000
+34    mammals_all     empirical_mean          variance          2000
+35    mammals_all     empirical_mean               q25          2000
+36    mammals_all     empirical_mean               q75          2000
+37    mammals_all     empirical_mean               q50             0
+38    mammals_all     empirical_mean expected_variance             0
+39    mammals_all     empirical_mean       expected_sd             0
+40    mammals_all     empirical_mean   disparity_level             0
+41    mammals_all empirical_variance       expectation          2000
+42    mammals_all empirical_variance          variance          2000
+43    mammals_all empirical_variance               q25          2000
+44    mammals_all empirical_variance               q75          2000
+45    mammals_all empirical_variance               q50          2000
+46    mammals_all empirical_variance expected_variance          2000
+47    mammals_all empirical_variance       expected_sd          2000
+48    mammals_all empirical_variance   disparity_level          2000
+   same_missing max_absolute_difference max_scaled_difference
+1          TRUE            0.000000e+00          0.000000e+00
+2          TRUE            0.000000e+00          0.000000e+00
+3          TRUE            0.000000e+00          0.000000e+00
+4          TRUE            0.000000e+00          0.000000e+00
+5          TRUE            0.000000e+00          0.000000e+00
+6          TRUE            0.000000e+00          0.000000e+00
+7          TRUE            0.000000e+00          0.000000e+00
+8          TRUE            0.000000e+00          0.000000e+00
+9          TRUE            0.000000e+00          0.000000e+00
+10         TRUE            0.000000e+00          0.000000e+00
+11         TRUE            3.230489e-15          3.230489e-15
+12         TRUE            1.890849e-15          1.890849e-15
+13         TRUE            1.870899e-15          1.870899e-15
+14         TRUE            0.000000e+00          0.000000e+00
+15         TRUE            0.000000e+00          0.000000e+00
+16         TRUE            1.043531e-07          1.043531e-07
+17         TRUE            0.000000e+00          0.000000e+00
+18         TRUE            0.000000e+00          0.000000e+00
+19         TRUE            0.000000e+00          0.000000e+00
+20         TRUE            0.000000e+00          0.000000e+00
+21         TRUE            0.000000e+00          0.000000e+00
+22         TRUE            0.000000e+00          0.000000e+00
+23         TRUE            0.000000e+00          0.000000e+00
+24         TRUE            0.000000e+00          0.000000e+00
+25         TRUE            0.000000e+00          0.000000e+00
+26         TRUE            0.000000e+00          0.000000e+00
+27         TRUE            9.072604e-15          9.072604e-15
+28         TRUE            2.706169e-16          2.706169e-16
+29         TRUE            6.800116e-16          6.800116e-16
+30         TRUE            0.000000e+00          0.000000e+00
+31         TRUE            0.000000e+00          0.000000e+00
+32         TRUE            1.388097e-06          1.388097e-06
+33         TRUE            0.000000e+00          0.000000e+00
+34         TRUE            0.000000e+00          0.000000e+00
+35         TRUE            0.000000e+00          0.000000e+00
+36         TRUE            0.000000e+00          0.000000e+00
+37         TRUE            0.000000e+00          0.000000e+00
+38         TRUE            0.000000e+00          0.000000e+00
+39         TRUE            0.000000e+00          0.000000e+00
+40         TRUE            0.000000e+00          0.000000e+00
+41         TRUE            0.000000e+00          0.000000e+00
+42         TRUE            0.000000e+00          0.000000e+00
+43         TRUE            1.177795e-07          8.099221e-09
+44         TRUE            1.177802e-07          8.099272e-09
+45         TRUE            3.552714e-15          2.443059e-16
+46         TRUE            0.000000e+00          0.000000e+00
+47         TRUE            8.881784e-16          2.329094e-16
+48         TRUE            5.810313e-11          5.810313e-11
